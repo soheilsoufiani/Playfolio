@@ -422,5 +422,27 @@ FodyWeavers.xsd
 *.msm
 *.msp
 
+# Node.js
+node_modules/
+npm-debug.log*
+
+# Build outputs
+dist/
+coverage/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Local application data
+*.db
+*.db-shm
+*.db-wal
+
+# Logs
+*.log
+
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
