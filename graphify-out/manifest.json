@@ -1,0 +1,110 @@
+{
+  "README.md": {
+    "mtime": 1796306914.356687,
+    "seen": 1796372057.2464893,
+    "ast_hash": "c8284bec9c9a2bffe8bdab9337f394a1",
+    "semantic_hash": "c8284bec9c9a2bffe8bdab9337f394a1"
+  },
+  ".agents/skills/playfolio-guardrails/SKILL.md": {
+    "mtime": 1796317530.0530083,
+    "seen": 1796372057.246479,
+    "ast_hash": "ebdf2c6b7b2a82069507632c956bc994",
+    "semantic_hash": "ebdf2c6b7b2a82069507632c956bc994"
+  },
+  "docs/00-overview/constraints-and-guardrails.md": {
+    "mtime": 1796371545.598811,
+    "seen": 1796372057.2464943,
+    "ast_hash": "c002eba4bdceda6f530258f9ff42a16c",
+    "semantic_hash": "c002eba4bdceda6f530258f9ff42a16c"
+  },
+  "docs/00-overview/product-and-scope.md": {
+    "mtime": 1796371544.970807,
+    "seen": 1796372057.246498,
+    "ast_hash": "285e6d3c3f47ea4976a70b288550f2b7",
+    "semantic_hash": "285e6d3c3f47ea4976a70b288550f2b7"
+  },
+  "docs/01-architecture/data-model-and-storage.md": {
+    "mtime": 1796371668.2385485,
+    "seen": 1796372057.2465014,
+    "ast_hash": "7a3e32988b83de3d06cb464adcbf84b1",
+    "semantic_hash": "7a3e32988b83de3d06cb464adcbf84b1"
+  },
+  "docs/01-architecture/system-architecture.md": {
+    "mtime": 1796371546.618817,
+    "seen": 1796372057.2465043,
+    "ast_hash": "3c0208a8b6c7b89e556397f310f10a09",
+    "semantic_hash": "3c0208a8b6c7b89e556397f310f10a09"
+  },
+  "docs/02-features/backup-and-migration.md": {
+    "mtime": 1796371594.8441074,
+    "seen": 1796372057.2465074,
+    "ast_hash": "4dd185478d5db5bc55733aa60494a5ca",
+    "semantic_hash": "4dd185478d5db5bc55733aa60494a5ca"
+  },
+  "docs/02-features/covers-and-imports.md": {
+    "mtime": 1796371592.5700936,
+    "seen": 1796372057.24651,
+    "ast_hash": "6b75d850072fb4e1c42ef16e88add565",
+    "semantic_hash": "6b75d850072fb4e1c42ef16e88add565"
+  },
+  "docs/02-features/library-profile-achievements.md": {
+    "mtime": 1796371591.8780894,
+    "seen": 1796372057.246513,
+    "ast_hash": "560f8d1c870d0f63fa9ad98da381d85b",
+    "semantic_hash": "560f8d1c870d0f63fa9ad98da381d85b"
+  },
+  "docs/02-features/playtime-tracking.md": {
+    "mtime": 1796371591.0270844,
+    "seen": 1796372057.2465158,
+    "ast_hash": "30723e2d1c480ea9a7d9e72720e84a11",
+    "semantic_hash": "30723e2d1c480ea9a7d9e72720e84a11"
+  },
+  "docs/02-features/settings-tray-lifecycle.md": {
+    "mtime": 1796371593.2440977,
+    "seen": 1796372057.2465186,
+    "ast_hash": "767edabdc0e41bc5b704cafafaff00f1",
+    "semantic_hash": "767edabdc0e41bc5b704cafafaff00f1"
+  },
+  "docs/02-features/static-site-and-publish.md": {
+    "mtime": 1796371593.9971023,
+    "seen": 1796372057.246528,
+    "ast_hash": "6c1c87c1f90403a2b0271ecb591f26f2",
+    "semantic_hash": "6c1c87c1f90403a2b0271ecb591f26f2"
+  },
+  "docs/03-ui-slint/ui-and-theming.md": {
+    "mtime": 1796371625.0262887,
+    "seen": 1796372057.2465303,
+    "ast_hash": "92b6c5b6f4a9c104c107a84c4c4dc745",
+    "semantic_hash": "92b6c5b6f4a9c104c107a84c4c4dc745"
+  },
+  "docs/04-verification/acceptance-and-release-checklist.md": {
+    "mtime": 1796371626.6222985,
+    "seen": 1796372057.2465332,
+    "ast_hash": "20132f213a3f9bfc03f9a2b805c71378",
+    "semantic_hash": "20132f213a3f9bfc03f9a2b805c71378"
+  },
+  "docs/04-verification/performance-and-reliability.md": {
+    "mtime": 1796371625.711293,
+    "seen": 1796372057.2465358,
+    "ast_hash": "7e70614142f56f30a537fb9b441b0223",
+    "semantic_hash": "7e70614142f56f30a537fb9b441b0223"
+  },
+  "docs/05-implementation-plan/roadmap.md": {
+    "mtime": 1796371627.4263031,
+    "seen": 1796372057.2465382,
+    "ast_hash": "2980ff3827fb85bd319c07b70e9add13",
+    "semantic_hash": "2980ff3827fb85bd319c07b70e9add13"
+  },
+  "docs/README.md": {
+    "mtime": 1796371628.2913084,
+    "seen": 1796372057.2465408,
+    "ast_hash": "9e1467343f2ff8528fb48b106794d92e",
+    "semantic_hash": "9e1467343f2ff8528fb48b106794d92e"
+  },
+  "srs.md": {
+    "mtime": 1796371667.3635433,
+    "seen": 1796372057.2465434,
+    "ast_hash": "3420e495f39e4747a80bb9b50f1d9b10",
+    "semantic_hash": "3420e495f39e4747a80bb9b50f1d9b10"
+  }
+}

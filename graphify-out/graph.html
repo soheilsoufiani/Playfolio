@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>graphify - graphify-out/graph.html</title>
+<script src="https://unpkg.com/vis-network@9.1.6/standalone/umd/vis-network.min.js"
+        integrity="sha384-Ux6phic9PEHJ38YtrijhkzyJ8yQlH8i/+buBR8s3mAZOJrP1gwyvAcIYl3GWtpX1"
+        crossorigin="anonymous"></script>
+<style>
+  :root {
+    --bg: #0f0f1a; --panel: #1a1a2e; --border: #2a2a4e; --input-border: #3a3a5e;
+    --text: #e0e0e0; --text-2: #aaa; --text-3: #ccc; --muted: #555; --count: #666;
+    --neighbor-border: #333; --node-label: #ffffff;
+  }
+  [data-theme="light"] {
+    --bg: #ffffff; --panel: #f8f9fa; --border: #d9dee5; --input-border: #c3cad4;
+    --text: #222222; --text-2: #666666; --text-3: #333333; --muted: #888888; --count: #777777;
+    --neighbor-border: #ccc; --node-label: #222222;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; display: flex; height: 100vh; overflow: hidden; }
+  #graph { flex: 1; }
+  #sidebar { width: 280px; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+  #search-wrap { padding: 12px; border-bottom: 1px solid var(--border); }
+  #search { width: 100%; background: var(--bg); border: 1px solid var(--input-border); color: var(--text); padding: 7px 10px; border-radius: 6px; font-size: 13px; outline: none; }
+  #search:focus { border-color: #4E79A7; }
+  #search-results { max-height: 140px; overflow-y: auto; padding: 4px 12px; border-bottom: 1px solid var(--border); display: none; }
+  .search-item { padding: 4px 6px; cursor: pointer; border-radius: 4px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .search-item:hover { background: var(--border); }
+  #info-panel { padding: 14px; border-bottom: 1px solid var(--border); min-height: 140px; }
+  #info-panel h3 { font-size: 13px; color: var(--text-2); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+  #info-content { font-size: 13px; color: var(--text-3); line-height: 1.6; }
+  #info-content .field { margin-bottom: 5px; }
+  #info-content .field b { color: var(--text); }
+  #info-content .empty { color: var(--muted); font-style: italic; }
+  .neighbor-link { display: block; padding: 2px 6px; margin: 2px 0; border-radius: 3px; cursor: pointer; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid var(--neighbor-border); }
+  .neighbor-link:hover { background: var(--border); }
+  #neighbors-list { max-height: 160px; overflow-y: auto; margin-top: 4px; }
+  #legend-wrap { flex: 1; overflow-y: auto; padding: 12px; }
+  #legend-wrap h3 { font-size: 13px; color: var(--text-2); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .legend-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; border-radius: 4px; font-size: 12px; }
+  .legend-item:hover { background: var(--border); padding-left: 4px; }
+  .legend-item.dimmed { opacity: 0.35; }
+  .legend-grip { cursor: grab; color: inherit; background: transparent; border: 0; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .legend-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .legend-count { color: var(--count); font-size: 11px; }
+  #stats { padding: 10px 14px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+  #legend-controls { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 4px 0; }
+  #legend-controls label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; color: var(--text-2); user-select: none; }
+  #legend-controls label:hover { color: var(--text); }
+  .legend-cb, #select-all-cb { appearance: none; -webkit-appearance: none; width: 14px; height: 14px; border: 1.5px solid var(--input-border); border-radius: 3px; background: var(--bg); cursor: pointer; position: relative; flex-shrink: 0; }
+  .legend-cb:checked, #select-all-cb:checked { background: #4E79A7; border-color: #4E79A7; }
+  .legend-cb:checked::after, #select-all-cb:checked::after { content: ''; position: absolute; left: 3.5px; top: 1px; width: 4px; height: 7px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  #select-all-cb:indeterminate { background: #4E79A7; border-color: #4E79A7; }
+  #select-all-cb:indeterminate::after { content: ''; position: absolute; left: 2px; top: 5px; width: 8px; height: 2px; background: #fff; border: none; transform: none; }
+  #theme-wrap { display: flex; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  #theme-wrap button { flex: 1; background: var(--bg); color: var(--text-2); border: 1px solid var(--input-border); border-radius: 4px; padding: 3px 0; font-size: 11px; cursor: pointer; }
+  #theme-wrap button:hover { color: var(--text); }
+  #theme-wrap button[aria-pressed="true"] { background: #4E79A7; border-color: #4E79A7; color: #fff; }
+</style>
+<script id="graphify-theme-init">
+// Apply the saved theme before first paint (#3894). No saved choice keeps the
+// historical dark look; "system" follows prefers-color-scheme.
+(function () {
+  var pref = null;
+  try { pref = localStorage.getItem('graphify-theme'); } catch (e) {}
+  var t = pref === 'light' ? 'light'
+    : pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light'
+    : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+</head>
+<body>
+<div id="graph"></div>
+<div id="sidebar">
+  <div id="theme-wrap" role="group" aria-label="Theme">
+    <button type="button" data-theme-choice="light">Light</button>
+    <button type="button" data-theme-choice="dark">Dark</button>
+    <button type="button" data-theme-choice="system">System</button>
+  </div>
+  <div id="search-wrap">
+    <input id="search" type="text" placeholder="Search nodes..." autocomplete="off">
+    <div id="search-results"></div>
+  </div>
+  <div id="info-panel">
+    <h3>Node Info</h3>
+    <div id="info-content"><span class="empty">Click a node to inspect it</span></div>
+  </div>
+  <div id="legend-wrap">
+    <h3>Communities</h3>
+    <div id="legend-controls">
+      <label><input type="checkbox" id="select-all-cb" checked onchange="toggleAllCommunities(!this.checked)">Select All</label>
+    </div>
+    <div id="legend"></div>
+  </div>
+  <div id="stats">92 nodes &middot; 63 edges &middot; 33 communities</div>
+</div>
+<script>
+
+function enableLegendReordering(legend) {
+  const rows = Array.from(legend.children);
+  const key = 'graphify-legend-order:' + location.pathname;
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(saved)) {
+      const remaining = new Map(rows.map(row => [row.dataset.community, row]));
+      for (const id of saved) {
+        if (remaining.has(id)) { legend.append(remaining.get(id)); remaining.delete(id); }
+      }
+      for (const row of remaining.values()) legend.append(row);
+    }
+  } catch (_) { /* Storage is optional for local HTML files. */ }
+  function move(row, before) {
+    legend.insertBefore(row, before);
+    const ids = Array.from(legend.children, item => item.dataset.community);
+    try { localStorage.setItem(key, JSON.stringify(ids)); } catch (_) {}
+  }
+  let dragged = null;
+  for (const row of rows) {
+    const grip = document.createElement('button');
+    grip.type = 'button';
+    grip.className = 'legend-grip';
+    grip.title = 'Drag to reorder, or use the up and down arrow keys';
+    grip.setAttribute('aria-label', 'Move ' + row.querySelector('.legend-label').textContent);
+    grip.textContent = '↕';
+    grip.draggable = true;
+    grip.addEventListener('click', event => event.stopPropagation());
+    grip.addEventListener('keydown', event => {
+      const up = event.key === 'ArrowUp', down = event.key === 'ArrowDown';
+      if (!up && !down) return;
+      event.preventDefault();
+      if (up && row.previousElementSibling) move(row, row.previousElementSibling);
+      if (down && row.nextElementSibling) move(row, row.nextElementSibling.nextElementSibling);
+      grip.focus();
+    });
+    grip.addEventListener('dragstart', event => {
+      dragged = row;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', row.dataset.community);
+    });
+    grip.addEventListener('dragend', () => { dragged = null; });
+    row.addEventListener('dragover', event => { if (dragged) event.preventDefault(); });
+    row.addEventListener('drop', event => {
+      if (!dragged || dragged === row) return;
+      event.preventDefault();
+      const rect = row.getBoundingClientRect();
+      move(dragged, event.clientY < rect.top + rect.height / 2 ? row : row.nextElementSibling);
+      dragged = null;
+    });
+    row.prepend(grip);
+  }
+}
+
+const RAW_NODES = [{"id": "docs_00_overview_constraints_and_guardrails_c_03_sqlite_single_writer", "label": "C-03 SQLite Single-Writer Constraint", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "C-03 SQLite Single-Writer Constraint", "community": 0, "community_name": "Core Guardrails & Constraints", "source_file": "docs/00-overview/constraints-and-guardrails.md", "file_type": "concept", "degree": 1}, {"id": "docs_00_overview_constraints_and_guardrails_c_09_localappdata_dir", "label": "C-09 Runtime Data Directory (%LOCALAPPDATA%\\Playfolio\\)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "C-09 Runtime Data Directory (%LOCALAPPDATA%\\Playfolio\\)", "community": 0, "community_name": "Core Guardrails & Constraints", "source_file": "docs/00-overview/constraints-and-guardrails.md", "file_type": "concept", "degree": 1}, {"id": "docs_00_overview_constraints_and_guardrails_nf_s06_credential_isolation", "label": "NF-S06 Windows Credential Manager Isolation", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "NF-S06 Windows Credential Manager Isolation", "community": 0, "community_name": "Core Guardrails & Constraints", "source_file": "docs/00-overview/constraints-and-guardrails.md", "file_type": "concept", "degree": 1}, {"id": "docs_05_implementation_plan_roadmap_phase_5", "label": "Phase 5: Windows Verification, Performance Gates & MSI Installer", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Phase 5: Windows Verification, Performance Gates & MSI Installer", "community": 0, "community_name": "Core Guardrails & Constraints", "source_file": "docs/05-implementation-plan/roadmap.md", "file_type": "concept", "degree": 1}, {"id": "_agents_skills_playfolio_guardrails_skill_hard_guardrails", "label": "Playfolio v1.0 Hard Guardrails", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Playfolio v1.0 Hard Guardrails", "community": 0, "community_name": "Core Guardrails & Constraints", "source_file": ".agents/skills/playfolio-guardrails/SKILL.md", "file_type": "document", "degree": 1}, {"id": "docs_00_overview_constraints_and_guardrails_doc", "label": "Constraints, Guardrails & Security Rules", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "Constraints, Guardrails & Security Rules", "community": 0, "community_name": "Core Guardrails & Constraints", "source_file": "docs/00-overview/constraints-and-guardrails.md", "file_type": "document", "degree": 3}, {"id": "docs_00_overview_product_and_scope_doc", "label": "Product, Scope, and Frozen Decisions", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Product, Scope, and Frozen Decisions", "community": 0, "community_name": "Core Guardrails & Constraints", "source_file": "docs/00-overview/product-and-scope.md", "file_type": "document", "degree": 1}, {"id": "docs_01_architecture_data_model_and_storage_doc", "label": "Data Model, Storage & Credential Boundaries", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 28.8, "font": {"size": 12, "color": "#ffffff"}, "title": "Data Model, Storage & Credential Boundaries", "community": 0, "community_name": "Core Guardrails & Constraints", "source_file": "docs/01-architecture/data-model-and-storage.md", "file_type": "document", "degree": 5}, {"id": "docs_01_architecture_system_architecture_doc", "label": "System Architecture, Interfaces & Lifecycle", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "System Architecture, Interfaces & Lifecycle", "community": 0, "community_name": "Core Guardrails & Constraints", "source_file": "docs/01-architecture/system-architecture.md", "file_type": "document", "degree": 2}, {"id": "docs_05_implementation_plan_roadmap_doc", "label": "Phased Build Roadmap", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Phased Build Roadmap", "community": 0, "community_name": "Core Guardrails & Constraints", "source_file": "docs/05-implementation-plan/roadmap.md", "file_type": "document", "degree": 1}, {"id": "docs_readme_srs_index", "label": "Playfolio v1.0 Broken-Down SRS Index", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 36.2, "font": {"size": 12, "color": "#ffffff"}, "title": "Playfolio v1.0 Broken-Down SRS Index", "community": 0, "community_name": "Core Guardrails & Constraints", "source_file": "docs/README.md", "file_type": "document", "degree": 7}, {"id": "readme_playfolio", "label": "Playfolio", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Playfolio", "community": 0, "community_name": "Core Guardrails & Constraints", "source_file": "README.md", "file_type": "document", "degree": 1}, {"id": "docs_02_features_backup_and_migration_encrypted_backup", "label": "Encrypted Backup & Restore Flow", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "Encrypted Backup & Restore Flow", "community": 1, "community_name": "Backup, Covers & Publishing", "source_file": "docs/02-features/backup-and-migration.md", "file_type": "concept", "degree": 3}, {"id": "docs_02_features_backup_and_migration_json_migration", "label": "Unencrypted JSON Data Migration", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Unencrypted JSON Data Migration", "community": 1, "community_name": "Backup, Covers & Publishing", "source_file": "docs/02-features/backup-and-migration.md", "file_type": "concept", "degree": 1}, {"id": "docs_02_features_covers_and_imports_cover_pipeline", "label": "Cover Fetch & Display-Size Thumbnail Cache", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Cover Fetch & Display-Size Thumbnail Cache", "community": 1, "community_name": "Backup, Covers & Publishing", "source_file": "docs/02-features/covers-and-imports.md", "file_type": "concept", "degree": 1}, {"id": "docs_02_features_static_site_and_publish_static_site_export", "label": "Deterministic Static Site Structure", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Deterministic Static Site Structure", "community": 1, "community_name": "Backup, Covers & Publishing", "source_file": "docs/02-features/static-site-and-publish.md", "file_type": "concept", "degree": 1}, {"id": "srs_age_backup", "label": "Age Passphrase Backup", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Age Passphrase Backup", "community": 1, "community_name": "Backup, Covers & Publishing", "source_file": "srs.md", "file_type": "concept", "degree": 1}, {"id": "srs_cloudflare_publisher", "label": "Cloudflare Pages Publisher", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Cloudflare Pages Publisher", "community": 1, "community_name": "Backup, Covers & Publishing", "source_file": "srs.md", "file_type": "concept", "degree": 2}, {"id": "srs_dev_mode_axum", "label": "Developer Mode (Loopback Axum Server)", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Developer Mode (Loopback Axum Server)", "community": 1, "community_name": "Backup, Covers & Publishing", "source_file": "srs.md", "file_type": "concept", "degree": 1}, {"id": "srs_static_exporter", "label": "Static Site Exporter", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "Static Site Exporter", "community": 1, "community_name": "Backup, Covers & Publishing", "source_file": "srs.md", "file_type": "concept", "degree": 3}, {"id": "srs_windows_credential_manager", "label": "Windows Credential Manager (keyring)", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "Windows Credential Manager (keyring)", "community": 1, "community_name": "Backup, Covers & Publishing", "source_file": "srs.md", "file_type": "concept", "degree": 3}, {"id": "_agents_skills_playfolio_guardrails_skill_banned_win32_apis", "label": "Banned Win32 APIs", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Banned Win32 APIs", "community": 10, "community_name": "Banned Keylogger APIs", "source_file": ".agents/skills/playfolio-guardrails/SKILL.md", "file_type": "concept", "degree": 1}, {"id": "docs_00_overview_constraints_and_guardrails_nf_s01_banned_apis", "label": "NF-S01 Banned Keylogger and Injection APIs", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "NF-S01 Banned Keylogger and Injection APIs", "community": 10, "community_name": "Banned Keylogger APIs", "source_file": "docs/00-overview/constraints-and-guardrails.md", "file_type": "concept", "degree": 1}, {"id": "docs_00_overview_product_and_scope_age_backup", "label": "age Passphrase-Encrypted Backup", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "age Passphrase-Encrypted Backup", "community": 11, "community_name": "Encrypted Age Backup", "source_file": "docs/00-overview/product-and-scope.md", "file_type": "concept", "degree": 1}, {"id": "docs_01_architecture_system_architecture_backup", "label": "Backup Component", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Backup Component", "community": 11, "community_name": "Encrypted Age Backup", "source_file": "docs/01-architecture/system-architecture.md", "file_type": "concept", "degree": 1}, {"id": "docs_00_overview_product_and_scope_developer_mode", "label": "Developer Mode Local Preview", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Developer Mode Local Preview", "community": 12, "community_name": "Loopback Dev Server", "source_file": "docs/00-overview/product-and-scope.md", "file_type": "concept", "degree": 1}, {"id": "docs_01_architecture_system_architecture_dev_server", "label": "axum Dev Server Component", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "axum Dev Server Component", "community": 12, "community_name": "Loopback Dev Server", "source_file": "docs/01-architecture/system-architecture.md", "file_type": "concept", "degree": 1}, {"id": "docs_02_features_library_profile_achievements_profile_entity", "label": "User Profile & Immutable Pages Slug", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "User Profile & Immutable Pages Slug", "community": 13, "community_name": "Profile Slug & Telegram", "source_file": "docs/02-features/library-profile-achievements.md", "file_type": "concept", "degree": 1}, {"id": "docs_02_features_static_site_and_publish_telegram_button", "label": "Telegram Channel Link Button", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Telegram Channel Link Button", "community": 13, "community_name": "Profile Slug & Telegram", "source_file": "docs/02-features/static-site-and-publish.md", "file_type": "concept", "degree": 1}, {"id": "docs_04_verification_performance_and_reliability_reliability_gates", "label": "Reliability Requirements (NF-R01..NF-R03)", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Reliability Requirements (NF-R01..NF-R03)", "community": 14, "community_name": "Startup Session Reconciliation", "source_file": "docs/04-verification/performance-and-reliability.md", "file_type": "concept", "degree": 1}, {"id": "docs_02_features_playtime_tracking_startup_reconciliation", "label": "Deterministic Startup Reconciliation", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Deterministic Startup Reconciliation", "community": 14, "community_name": "Startup Session Reconciliation", "source_file": "docs/02-features/playtime-tracking.md", "file_type": "rationale", "degree": 1}, {"id": "srs_foreground_watcher", "label": "Foreground Watcher (SetWinEventHook)", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Foreground Watcher (SetWinEventHook)", "community": 15, "community_name": "Auto-Tray Foreground Latch", "source_file": "srs.md", "file_type": "concept", "degree": 1}, {"id": "docs_02_features_settings_tray_lifecycle_auto_tray_latch", "label": "Auto-Tray & Manual-Override Latch", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Auto-Tray & Manual-Override Latch", "community": 15, "community_name": "Auto-Tray Foreground Latch", "source_file": "docs/02-features/settings-tray-lifecycle.md", "file_type": "rationale", "degree": 1}, {"id": "srs_playfolio_app_crate", "label": "playfolio-app Crate", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "playfolio-app Crate", "community": 16, "community_name": "Core and App Crates", "source_file": "srs.md", "file_type": "concept", "degree": 1}, {"id": "srs_playfolio_core_crate", "label": "playfolio-core Crate", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "playfolio-core Crate", "community": 16, "community_name": "Core and App Crates", "source_file": "srs.md", "file_type": "concept", "degree": 1}, {"id": "docs_00_overview_constraints_and_guardrails_crash_reboot_reconciliation", "label": "Crash & Reboot Session Reconciliation", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Crash & Reboot Session Reconciliation", "community": 17, "community_name": "Crash & Reboot Recovery", "source_file": "docs/00-overview/constraints-and-guardrails.md", "file_type": "rationale", "degree": 0}, {"id": "docs_00_overview_product_and_scope_steam_like_time", "label": "Steam-like Time Metric", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Steam-like Time Metric", "community": 18, "community_name": "Steam-like Time Metric", "source_file": "docs/00-overview/product-and-scope.md", "file_type": "concept", "degree": 0}, {"id": "docs_00_overview_product_and_scope_telegram_link", "label": "Telegram Channel Link", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Telegram Channel Link", "community": 19, "community_name": "Telegram Channel Button", "source_file": "docs/00-overview/product-and-scope.md", "file_type": "concept", "degree": 0}, {"id": "docs_02_features_backup_and_migration_spec", "label": "Feature Spec: Backup & Migration", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Feature Spec: Backup & Migration", "community": 2, "community_name": "Modular Feature & Test Specs", "source_file": "docs/02-features/backup-and-migration.md", "file_type": "document", "degree": 1}, {"id": "docs_02_features_covers_and_imports_spec", "label": "Feature Spec: Covers & Imports", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Feature Spec: Covers & Imports", "community": 2, "community_name": "Modular Feature & Test Specs", "source_file": "docs/02-features/covers-and-imports.md", "file_type": "document", "degree": 1}, {"id": "docs_02_features_library_profile_achievements_spec", "label": "Feature Spec: Library, Profile & Achievements", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Feature Spec: Library, Profile & Achievements", "community": 2, "community_name": "Modular Feature & Test Specs", "source_file": "docs/02-features/library-profile-achievements.md", "file_type": "document", "degree": 1}, {"id": "docs_02_features_playtime_tracking_spec", "label": "Feature Spec: Playtime Tracking", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Feature Spec: Playtime Tracking", "community": 2, "community_name": "Modular Feature & Test Specs", "source_file": "docs/02-features/playtime-tracking.md", "file_type": "document", "degree": 1}, {"id": "docs_02_features_settings_tray_lifecycle_spec", "label": "Feature Spec: Settings, Tray & Auto-Tray", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Feature Spec: Settings, Tray & Auto-Tray", "community": 2, "community_name": "Modular Feature & Test Specs", "source_file": "docs/02-features/settings-tray-lifecycle.md", "file_type": "document", "degree": 1}, {"id": "docs_02_features_static_site_and_publish_spec", "label": "Feature Spec: Static Site & Publish", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Feature Spec: Static Site & Publish", "community": 2, "community_name": "Modular Feature & Test Specs", "source_file": "docs/02-features/static-site-and-publish.md", "file_type": "document", "degree": 1}, {"id": "docs_04_verification_acceptance_and_release_checklist_spec", "label": "Verification Spec: Acceptance & Release Checklist", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Verification Spec: Acceptance & Release Checklist", "community": 2, "community_name": "Modular Feature & Test Specs", "source_file": "docs/04-verification/acceptance-and-release-checklist.md", "file_type": "document", "degree": 1}, {"id": "docs_04_verification_performance_and_reliability_spec", "label": "Verification Spec: Performance & Reliability", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Verification Spec: Performance & Reliability", "community": 2, "community_name": "Modular Feature & Test Specs", "source_file": "docs/04-verification/performance-and-reliability.md", "file_type": "document", "degree": 1}, {"id": "srs_playfolio_srs_v1", "label": "Playfolio SRS v1.0", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 40.0, "font": {"size": 12, "color": "#ffffff"}, "title": "Playfolio SRS v1.0", "community": 2, "community_name": "Modular Feature & Test Specs", "source_file": "srs.md", "file_type": "document", "degree": 8}, {"id": "docs_01_architecture_data_model_and_storage_profile_table", "label": "profile Table", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "profile Table", "community": 20, "community_name": "Profile Storage Table", "source_file": "docs/01-architecture/data-model-and-storage.md", "file_type": "concept", "degree": 0}, {"id": "docs_01_architecture_data_model_and_storage_settings_table", "label": "settings Table", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "settings Table", "community": 21, "community_name": "Settings Storage Table", "source_file": "docs/01-architecture/data-model-and-storage.md", "file_type": "concept", "degree": 0}, {"id": "docs_01_architecture_system_architecture_fr_l01_single_instance", "label": "FR-L01 Single Instance Enforcement", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "FR-L01 Single Instance Enforcement", "community": 22, "community_name": "Single Instance Enforcement", "source_file": "docs/01-architecture/system-architecture.md", "file_type": "concept", "degree": 0}, {"id": "docs_02_features_covers_and_imports_progress_import", "label": "Progress Import (Manual, CSV/JSON, Steam, Playnite)", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Progress Import (Manual, CSV/JSON, Steam, Playnite)", "community": 23, "community_name": "Progress Import Pipeline", "source_file": "docs/02-features/covers-and-imports.md", "file_type": "concept", "degree": 0}, {"id": "docs_02_features_library_profile_achievements_game_entity", "label": "Game Library Entry", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Game Library Entry", "community": 24, "community_name": "Game Library Entity", "source_file": "docs/02-features/library-profile-achievements.md", "file_type": "concept", "degree": 0}, {"id": "docs_02_features_library_profile_achievements_manual_achievements", "label": "Manual Achievements (v1)", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Manual Achievements (v1)", "community": 25, "community_name": "Manual Achievements Entry", "source_file": "docs/02-features/library-profile-achievements.md", "file_type": "concept", "degree": 0}, {"id": "docs_02_features_playtime_tracking_degraded_admin_mode", "label": "Degraded Admin Mode", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Degraded Admin Mode", "community": 26, "community_name": "Degraded Admin Tracking", "source_file": "docs/02-features/playtime-tracking.md", "file_type": "concept", "degree": 0}, {"id": "docs_02_features_playtime_tracking_ignored_processes", "label": "Ignored Processes & Launchers", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Ignored Processes & Launchers", "community": 27, "community_name": "Ignored Launchers & Reporters", "source_file": "docs/02-features/playtime-tracking.md", "file_type": "concept", "degree": 0}, {"id": "docs_02_features_settings_tray_lifecycle_six_toggle_cap", "label": "Six Coarse Toggles Cap (D-02)", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Six Coarse Toggles Cap (D-02)", "community": 28, "community_name": "Six Coarse Toggles Cap", "source_file": "docs/02-features/settings-tray-lifecycle.md", "file_type": "concept", "degree": 0}, {"id": "docs_03_ui_slint_ui_and_theming_cover_decode_pool", "label": "Bounded Cover Decode Pool & Thumbnail Cache", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Bounded Cover Decode Pool & Thumbnail Cache", "community": 29, "community_name": "Bounded Cover Cache Pool", "source_file": "docs/03-ui-slint/ui-and-theming.md", "file_type": "concept", "degree": 0}, {"id": "docs_01_architecture_system_architecture_foreground_watcher", "label": "Foreground Watcher Component", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Foreground Watcher Component", "community": 3, "community_name": "Tracker & Write Pipeline", "source_file": "docs/01-architecture/system-architecture.md", "file_type": "concept", "degree": 1}, {"id": "docs_01_architecture_system_architecture_slint_ui", "label": "Slint UI Component", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Slint UI Component", "community": 3, "community_name": "Tracker & Write Pipeline", "source_file": "docs/01-architecture/system-architecture.md", "file_type": "concept", "degree": 2}, {"id": "docs_01_architecture_system_architecture_sqlite_store", "label": "SQLite Store Component", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "SQLite Store Component", "community": 3, "community_name": "Tracker & Write Pipeline", "source_file": "docs/01-architecture/system-architecture.md", "file_type": "concept", "degree": 1}, {"id": "docs_01_architecture_system_architecture_tracker", "label": "Tracker Component", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Tracker Component", "community": 3, "community_name": "Tracker & Write Pipeline", "source_file": "docs/01-architecture/system-architecture.md", "file_type": "concept", "degree": 2}, {"id": "docs_01_architecture_system_architecture_write_command_pipeline", "label": "Single-Writer SQLite Command Pipeline", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "Single-Writer SQLite Command Pipeline", "community": 3, "community_name": "Tracker & Write Pipeline", "source_file": "docs/01-architecture/system-architecture.md", "file_type": "concept", "degree": 3}, {"id": "docs_05_implementation_plan_roadmap_phase_2", "label": "Phase 2: Process-Tree Tracker & Foreground Auto-Tray Engine", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Phase 2: Process-Tree Tracker & Foreground Auto-Tray Engine", "community": 3, "community_name": "Tracker & Write Pipeline", "source_file": "docs/05-implementation-plan/roadmap.md", "file_type": "concept", "degree": 2}, {"id": "docs_03_ui_slint_ui_and_theming_femtovg_renderer", "label": "FemtoVG Renderer & Software Fallback", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "FemtoVG Renderer & Software Fallback", "community": 30, "community_name": "FemtoVG & Software Fallback", "source_file": "docs/03-ui-slint/ui-and-theming.md", "file_type": "concept", "degree": 0}, {"id": "docs_03_ui_slint_ui_and_theming_repaint_on_change", "label": "Repaint-on-Change & Finite Animations", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "Repaint-on-Change & Finite Animations", "community": 31, "community_name": "Repaint on Change Rules", "source_file": "docs/03-ui-slint/ui-and-theming.md", "file_type": "rationale", "degree": 0}, {"id": "docs_03_ui_slint_ui_and_theming_slint_themekit", "label": "slint-themekit Themes", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 10.0, "font": {"size": 0, "color": "#ffffff"}, "title": "slint-themekit Themes", "community": 32, "community_name": "Slint Gamer Themes", "source_file": "docs/03-ui-slint/ui-and-theming.md", "file_type": "concept", "degree": 0}, {"id": "docs_01_architecture_data_model_and_storage_batched_first_paint_query", "label": "Batched First-Paint Query", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "Batched First-Paint Query", "community": 4, "community_name": "SQLite Schema & Slint UI", "source_file": "docs/01-architecture/data-model-and-storage.md", "file_type": "concept", "degree": 3}, {"id": "docs_01_architecture_data_model_and_storage_games_table", "label": "games Table", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "games Table", "community": 4, "community_name": "SQLite Schema & Slint UI", "source_file": "docs/01-architecture/data-model-and-storage.md", "file_type": "concept", "degree": 2}, {"id": "docs_01_architecture_data_model_and_storage_sessions_table", "label": "sessions Table", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "sessions Table", "community": 4, "community_name": "SQLite Schema & Slint UI", "source_file": "docs/01-architecture/data-model-and-storage.md", "file_type": "concept", "degree": 2}, {"id": "docs_03_ui_slint_ui_and_theming_doc", "label": "Slint Desktop UI, Rendering, Themes & Usability", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 25.0, "font": {"size": 12, "color": "#ffffff"}, "title": "Slint Desktop UI, Rendering, Themes & Usability", "community": 4, "community_name": "SQLite Schema & Slint UI", "source_file": "docs/03-ui-slint/ui-and-theming.md", "file_type": "document", "degree": 4}, {"id": "_agents_skills_playfolio_guardrails_skill_destroy_on_close_to_tray", "label": "Destroy on Close-to-Tray", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Destroy on Close-to-Tray", "community": 4, "community_name": "SQLite Schema & Slint UI", "source_file": ".agents/skills/playfolio-guardrails/SKILL.md", "file_type": "rationale", "degree": 1}, {"id": "docs_01_architecture_data_model_and_storage_numbered_migrations", "label": "Numbered SQLite Migrations", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Numbered SQLite Migrations", "community": 5, "community_name": "Workspace Crates & Migrations", "source_file": "docs/01-architecture/data-model-and-storage.md", "file_type": "concept", "degree": 1}, {"id": "docs_01_architecture_system_architecture_playfolio_app", "label": "playfolio-app Crate", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "playfolio-app Crate", "community": 5, "community_name": "Workspace Crates & Migrations", "source_file": "docs/01-architecture/system-architecture.md", "file_type": "concept", "degree": 2}, {"id": "docs_01_architecture_system_architecture_playfolio_core", "label": "playfolio-core Crate", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "playfolio-core Crate", "community": 5, "community_name": "Workspace Crates & Migrations", "source_file": "docs/01-architecture/system-architecture.md", "file_type": "concept", "degree": 2}, {"id": "docs_05_implementation_plan_roadmap_phase_1", "label": "Phase 1: Workspace Scaffolding, Guardrails CI & SQLite Store", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Phase 1: Workspace Scaffolding, Guardrails CI & SQLite Store", "community": 5, "community_name": "Workspace Crates & Migrations", "source_file": "docs/05-implementation-plan/roadmap.md", "file_type": "concept", "degree": 2}, {"id": "docs_05_implementation_plan_roadmap_phase_4", "label": "Phase 4: Slint UI, System Tray, Single Instance & Themes", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Phase 4: Slint UI, System Tray, Single Instance & Themes", "community": 5, "community_name": "Workspace Crates & Migrations", "source_file": "docs/05-implementation-plan/roadmap.md", "file_type": "concept", "degree": 1}, {"id": "docs_02_features_playtime_tracking_process_tree_matching", "label": "Process-Tree & Full-Path Identity", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Process-Tree & Full-Path Identity", "community": 6, "community_name": "Process Tree & WAL Store", "source_file": "docs/02-features/playtime-tracking.md", "file_type": "concept", "degree": 1}, {"id": "srs_sqlite_store", "label": "SQLite Store (WAL Mode)", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "SQLite Store (WAL Mode)", "community": 6, "community_name": "Process Tree & WAL Store", "source_file": "srs.md", "file_type": "concept", "degree": 2}, {"id": "srs_steam_like_time", "label": "Steam-like Time", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Steam-like Time", "community": 6, "community_name": "Process Tree & WAL Store", "source_file": "srs.md", "file_type": "concept", "degree": 1}, {"id": "srs_tracker_component", "label": "Tracker Component", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "Tracker Component", "community": 6, "community_name": "Process Tree & WAL Store", "source_file": "srs.md", "file_type": "concept", "degree": 3}, {"id": "srs_single_writer_channel", "label": "Single-Writer Bounded Write-Command Channel", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Single-Writer Bounded Write-Command Channel", "community": 6, "community_name": "Process Tree & WAL Store", "source_file": "srs.md", "file_type": "rationale", "degree": 1}, {"id": "docs_04_verification_acceptance_and_release_checklist_dod_v1", "label": "v1 Definition of Done (11 Criteria)", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "v1 Definition of Done (11 Criteria)", "community": 7, "community_name": "Release Gates & Budgets", "source_file": "docs/04-verification/acceptance-and-release-checklist.md", "file_type": "concept", "degree": 2}, {"id": "docs_04_verification_performance_and_reliability_perf_budgets", "label": "Performance Budgets (NF-P01..NF-P11)", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Performance Budgets (NF-P01..NF-P11)", "community": 7, "community_name": "Release Gates & Budgets", "source_file": "docs/04-verification/performance-and-reliability.md", "file_type": "concept", "degree": 2}, {"id": "srs_banned_win32_apis", "label": "Banned Win32 APIs (NF-S01)", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Banned Win32 APIs (NF-S01)", "community": 7, "community_name": "Release Gates & Budgets", "source_file": "srs.md", "file_type": "concept", "degree": 1}, {"id": "srs_slint_ui", "label": "Slint Desktop UI (FemtoVG + Software Fallback)", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Slint Desktop UI (FemtoVG + Software Fallback)", "community": 7, "community_name": "Release Gates & Budgets", "source_file": "srs.md", "file_type": "concept", "degree": 1}, {"id": "srs_window_destruction_on_tray", "label": "Window Destruction on Close-to-Tray", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Window Destruction on Close-to-Tray", "community": 7, "community_name": "Release Gates & Budgets", "source_file": "srs.md", "file_type": "rationale", "degree": 2}, {"id": "docs_00_overview_product_and_scope_cloudflare_pages_target", "label": "Cloudflare Pages Publish Target", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Cloudflare Pages Publish Target", "community": 8, "community_name": "Static Export & Cloudflare", "source_file": "docs/00-overview/product-and-scope.md", "file_type": "concept", "degree": 1}, {"id": "docs_01_architecture_system_architecture_exporter", "label": "Static Site Exporter Component", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Static Site Exporter Component", "community": 8, "community_name": "Static Export & Cloudflare", "source_file": "docs/01-architecture/system-architecture.md", "file_type": "concept", "degree": 1}, {"id": "docs_01_architecture_system_architecture_publisher", "label": "Cloudflare Pages Publisher Component", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Cloudflare Pages Publisher Component", "community": 8, "community_name": "Static Export & Cloudflare", "source_file": "docs/01-architecture/system-architecture.md", "file_type": "concept", "degree": 2}, {"id": "docs_05_implementation_plan_roadmap_phase_3", "label": "Phase 3: Covers, Imports, Backup/age, Export, Dev Server & Publish", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Phase 3: Covers, Imports, Backup/age, Export, Dev Server & Publish", "community": 8, "community_name": "Static Export & Cloudflare", "source_file": "docs/05-implementation-plan/roadmap.md", "file_type": "concept", "degree": 2}, {"id": "_agents_skills_playfolio_guardrails_skill_allowed_win32_apis", "label": "Allowed Win32 APIs", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "Allowed Win32 APIs", "community": 9, "community_name": "Allowed Win32 APIs", "source_file": ".agents/skills/playfolio-guardrails/SKILL.md", "file_type": "concept", "degree": 1}, {"id": "docs_00_overview_constraints_and_guardrails_nf_s02_allowed_apis", "label": "NF-S02 Allowed Tracking and Foreground APIs", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "NF-S02 Allowed Tracking and Foreground APIs", "community": 9, "community_name": "Allowed Win32 APIs", "source_file": "docs/00-overview/constraints-and-guardrails.md", "file_type": "concept", "degree": 1}];
+const RAW_EDGES = [{"from": "docs_01_architecture_data_model_and_storage_doc", "to": "docs_00_overview_constraints_and_guardrails_c_03_sqlite_single_writer", "label": "implements", "title": "implements [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_01_architecture_data_model_and_storage_doc", "to": "docs_00_overview_constraints_and_guardrails_c_09_localappdata_dir", "label": "implements", "title": "implements [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_01_architecture_data_model_and_storage_doc", "to": "docs_00_overview_constraints_and_guardrails_nf_s06_credential_isolation", "label": "implements", "title": "implements [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_05_implementation_plan_roadmap_phase_5", "to": "docs_00_overview_constraints_and_guardrails_doc", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_00_overview_constraints_and_guardrails_doc", "to": "_agents_skills_playfolio_guardrails_skill_hard_guardrails", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_readme_srs_index", "to": "docs_00_overview_constraints_and_guardrails_doc", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_readme_srs_index", "to": "docs_00_overview_product_and_scope_doc", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_01_architecture_data_model_and_storage_doc", "to": "docs_01_architecture_system_architecture_doc", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_readme_srs_index", "to": "docs_01_architecture_data_model_and_storage_doc", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_readme_srs_index", "to": "docs_01_architecture_system_architecture_doc", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_readme_srs_index", "to": "docs_05_implementation_plan_roadmap_doc", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_readme_srs_index", "to": "docs_03_ui_slint_ui_and_theming_doc", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_readme_srs_index", "to": "readme_playfolio", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "srs_age_backup", "to": "docs_02_features_backup_and_migration_encrypted_backup", "label": "implements", "title": "implements [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_02_features_backup_and_migration_encrypted_backup", "to": "srs_windows_credential_manager", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_02_features_backup_and_migration_json_migration", "to": "docs_02_features_backup_and_migration_encrypted_backup", "label": "semantically_similar_to", "title": "semantically_similar_to [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_02_features_covers_and_imports_cover_pipeline", "to": "srs_windows_credential_manager", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "srs_static_exporter", "to": "docs_02_features_static_site_and_publish_static_site_export", "label": "implements", "title": "implements [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "srs_cloudflare_publisher", "to": "srs_windows_credential_manager", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "srs_cloudflare_publisher", "to": "srs_static_exporter", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "srs_dev_mode_axum", "to": "srs_static_exporter", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_00_overview_constraints_and_guardrails_nf_s01_banned_apis", "to": "_agents_skills_playfolio_guardrails_skill_banned_win32_apis", "label": "semantically_similar_to", "title": "semantically_similar_to [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_01_architecture_system_architecture_backup", "to": "docs_00_overview_product_and_scope_age_backup", "label": "implements", "title": "implements [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_01_architecture_system_architecture_dev_server", "to": "docs_00_overview_product_and_scope_developer_mode", "label": "implements", "title": "implements [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_02_features_library_profile_achievements_profile_entity", "to": "docs_02_features_static_site_and_publish_telegram_button", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_02_features_playtime_tracking_startup_reconciliation", "to": "docs_04_verification_performance_and_reliability_reliability_gates", "label": "implements", "title": "implements [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "srs_foreground_watcher", "to": "docs_02_features_settings_tray_lifecycle_auto_tray_latch", "label": "implements", "title": "implements [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "srs_playfolio_core_crate", "to": "srs_playfolio_app_crate", "label": "conceptually_related_to", "title": "conceptually_related_to [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_02_features_backup_and_migration_spec", "to": "srs_playfolio_srs_v1", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_02_features_covers_and_imports_spec", "to": "srs_playfolio_srs_v1", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_02_features_library_profile_achievements_spec", "to": "srs_playfolio_srs_v1", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_02_features_playtime_tracking_spec", "to": "srs_playfolio_srs_v1", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_02_features_settings_tray_lifecycle_spec", "to": "srs_playfolio_srs_v1", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_02_features_static_site_and_publish_spec", "to": "srs_playfolio_srs_v1", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_04_verification_acceptance_and_release_checklist_spec", "to": "srs_playfolio_srs_v1", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_04_verification_performance_and_reliability_spec", "to": "srs_playfolio_srs_v1", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_05_implementation_plan_roadmap_phase_2", "to": "docs_01_architecture_system_architecture_foreground_watcher", "label": "implements", "title": "implements [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_01_architecture_system_architecture_slint_ui", "to": "docs_01_architecture_system_architecture_write_command_pipeline", "label": "calls", "title": "calls [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_03_ui_slint_ui_and_theming_doc", "to": "docs_01_architecture_system_architecture_slint_ui", "label": "conceptually_related_to", "title": "conceptually_related_to [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_01_architecture_system_architecture_write_command_pipeline", "to": "docs_01_architecture_system_architecture_sqlite_store", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_01_architecture_system_architecture_tracker", "to": "docs_01_architecture_system_architecture_write_command_pipeline", "label": "implements", "title": "implements [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_05_implementation_plan_roadmap_phase_2", "to": "docs_01_architecture_system_architecture_tracker", "label": "implements", "title": "implements [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_01_architecture_data_model_and_storage_batched_first_paint_query", "to": "docs_01_architecture_data_model_and_storage_games_table", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_01_architecture_data_model_and_storage_batched_first_paint_query", "to": "docs_01_architecture_data_model_and_storage_sessions_table", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_03_ui_slint_ui_and_theming_doc", "to": "docs_01_architecture_data_model_and_storage_batched_first_paint_query", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_01_architecture_data_model_and_storage_sessions_table", "to": "docs_01_architecture_data_model_and_storage_games_table", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_03_ui_slint_ui_and_theming_doc", "to": "_agents_skills_playfolio_guardrails_skill_destroy_on_close_to_tray", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_05_implementation_plan_roadmap_phase_1", "to": "docs_01_architecture_data_model_and_storage_numbered_migrations", "label": "implements", "title": "implements [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_05_implementation_plan_roadmap_phase_4", "to": "docs_01_architecture_system_architecture_playfolio_app", "label": "implements", "title": "implements [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_01_architecture_system_architecture_playfolio_app", "to": "docs_01_architecture_system_architecture_playfolio_core", "label": "references", "title": "references [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_05_implementation_plan_roadmap_phase_1", "to": "docs_01_architecture_system_architecture_playfolio_core", "label": "implements", "title": "implements [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_02_features_playtime_tracking_process_tree_matching", "to": "srs_tracker_component", "label": "implements", "title": "implements [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "srs_single_writer_channel", "to": "srs_sqlite_store", "label": "rationale_for", "title": "rationale_for [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "srs_tracker_component", "to": "srs_sqlite_store", "label": "shares_data_with", "title": "shares_data_with [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "srs_tracker_component", "to": "srs_steam_like_time", "label": "implements", "title": "implements [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_04_verification_acceptance_and_release_checklist_dod_v1", "to": "docs_04_verification_performance_and_reliability_perf_budgets", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_04_verification_acceptance_and_release_checklist_dod_v1", "to": "srs_banned_win32_apis", "label": "references", "title": "references [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_04_verification_performance_and_reliability_perf_budgets", "to": "srs_window_destruction_on_tray", "label": "conceptually_related_to", "title": "conceptually_related_to [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "srs_window_destruction_on_tray", "to": "srs_slint_ui", "label": "rationale_for", "title": "rationale_for [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_01_architecture_system_architecture_publisher", "to": "docs_00_overview_product_and_scope_cloudflare_pages_target", "label": "implements", "title": "implements [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "docs_05_implementation_plan_roadmap_phase_3", "to": "docs_01_architecture_system_architecture_exporter", "label": "implements", "title": "implements [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_05_implementation_plan_roadmap_phase_3", "to": "docs_01_architecture_system_architecture_publisher", "label": "implements", "title": "implements [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_00_overview_constraints_and_guardrails_nf_s02_allowed_apis", "to": "_agents_skills_playfolio_guardrails_skill_allowed_win32_apis", "label": "semantically_similar_to", "title": "semantically_similar_to [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}];
+const LEGEND = [{"cid": 0, "color": "#4E79A7", "label": "Core Guardrails &amp; Constraints", "count": 12}, {"cid": 1, "color": "#F28E2B", "label": "Backup, Covers &amp; Publishing", "count": 9}, {"cid": 2, "color": "#E15759", "label": "Modular Feature &amp; Test Specs", "count": 9}, {"cid": 3, "color": "#76B7B2", "label": "Tracker &amp; Write Pipeline", "count": 6}, {"cid": 4, "color": "#59A14F", "label": "SQLite Schema &amp; Slint UI", "count": 5}, {"cid": 5, "color": "#EDC948", "label": "Workspace Crates &amp; Migrations", "count": 5}, {"cid": 6, "color": "#B07AA1", "label": "Process Tree &amp; WAL Store", "count": 5}, {"cid": 7, "color": "#FF9DA7", "label": "Release Gates &amp; Budgets", "count": 5}, {"cid": 8, "color": "#9C755F", "label": "Static Export &amp; Cloudflare", "count": 4}, {"cid": 9, "color": "#BAB0AC", "label": "Allowed Win32 APIs", "count": 2}, {"cid": 10, "color": "#4E79A7", "label": "Banned Keylogger APIs", "count": 2}, {"cid": 11, "color": "#F28E2B", "label": "Encrypted Age Backup", "count": 2}, {"cid": 12, "color": "#E15759", "label": "Loopback Dev Server", "count": 2}, {"cid": 13, "color": "#76B7B2", "label": "Profile Slug &amp; Telegram", "count": 2}, {"cid": 14, "color": "#59A14F", "label": "Startup Session Reconciliation", "count": 2}, {"cid": 15, "color": "#EDC948", "label": "Auto-Tray Foreground Latch", "count": 2}, {"cid": 16, "color": "#B07AA1", "label": "Core and App Crates", "count": 2}, {"cid": 17, "color": "#FF9DA7", "label": "Crash &amp; Reboot Recovery", "count": 1}, {"cid": 18, "color": "#9C755F", "label": "Steam-like Time Metric", "count": 1}, {"cid": 19, "color": "#BAB0AC", "label": "Telegram Channel Button", "count": 1}, {"cid": 20, "color": "#4E79A7", "label": "Profile Storage Table", "count": 1}, {"cid": 21, "color": "#F28E2B", "label": "Settings Storage Table", "count": 1}, {"cid": 22, "color": "#E15759", "label": "Single Instance Enforcement", "count": 1}, {"cid": 23, "color": "#76B7B2", "label": "Progress Import Pipeline", "count": 1}, {"cid": 24, "color": "#59A14F", "label": "Game Library Entity", "count": 1}, {"cid": 25, "color": "#EDC948", "label": "Manual Achievements Entry", "count": 1}, {"cid": 26, "color": "#B07AA1", "label": "Degraded Admin Tracking", "count": 1}, {"cid": 27, "color": "#FF9DA7", "label": "Ignored Launchers &amp; Reporters", "count": 1}, {"cid": 28, "color": "#9C755F", "label": "Six Coarse Toggles Cap", "count": 1}, {"cid": 29, "color": "#BAB0AC", "label": "Bounded Cover Cache Pool", "count": 1}, {"cid": 30, "color": "#4E79A7", "label": "FemtoVG &amp; Software Fallback", "count": 1}, {"cid": 31, "color": "#F28E2B", "label": "Repaint on Change Rules", "count": 1}, {"cid": 32, "color": "#E15759", "label": "Slint Gamer Themes", "count": 1}];
+
+// HTML-escape helper — prevents XSS when injecting graph data into innerHTML
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// Build vis datasets
+const nodesDS = new vis.DataSet(RAW_NODES.map((n, i) => ({
+  id: n.id, label: n.label, color: n.color, size: n.size,
+  font: n.font, title: n.title,
+  // Fermat/golden-angle spiral seed positions (#3699): spreading nodes out
+  // before physics runs keeps avoidOverlap from computing near-zero-distance
+  // repulsion that blows the BarnesHut recursion into a stack overflow on large
+  // graphs. `i` is the map index — physics still settles small graphs identically.
+  x: 30 * Math.sqrt(i) * Math.cos(i * 2.4),
+  y: 30 * Math.sqrt(i) * Math.sin(i * 2.4),
+  community: n.community, community_name: n.community_name,
+  source_file: n.source_file, file_type: n.file_type, degree: n.degree,
+  member_count: n.member_count,
+})));
+
+const edgesDS = new vis.DataSet(RAW_EDGES.map((e, i) => ({
+  id: i, from: e.from, to: e.to,
+  label: '',
+  title: e.title,
+  dashes: e.dashes,
+  width: e.width,
+  color: e.color,
+  arrows: { to: { enabled: true, scaleFactor: 0.5 } },
+})));
+
+const container = document.getElementById('graph');
+const network = new vis.Network(container, { nodes: nodesDS, edges: edgesDS }, {
+  physics: {
+    enabled: true,
+    solver: 'forceAtlas2Based',
+    forceAtlas2Based: {
+      gravitationalConstant: -60,
+      centralGravity: 0.005,
+      springLength: 120,
+      springConstant: 0.08,
+      damping: 0.4,
+      avoidOverlap: 0.8,
+    },
+    stabilization: { iterations: 200, fit: true },
+  },
+  interaction: {
+    hover: true,
+    tooltipDelay: 100,
+    hideEdgesOnDrag: true,
+    navigationButtons: false,
+    keyboard: false,
+  },
+  nodes: { shape: 'dot', borderWidth: 1.5 },
+  edges: { smooth: { type: 'continuous', roundness: 0.2 }, selectionWidth: 3 },
+});
+
+// Theme toggle (#3894): Light / Dark / System, persisted in localStorage.
+const THEME_KEY = 'graphify-theme';
+const themeMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+let themeLabelColor = '#ffffff';  // matches the per-node font color set in Python
+function themePref() {
+  let p = null;
+  try { p = localStorage.getItem(THEME_KEY); } catch (e) {}
+  return (p === 'light' || p === 'dark' || p === 'system') ? p : null;
+}
+function applyTheme(pref) {
+  const t = pref === 'light' ? 'light' : (pref === 'system' && themeMQ && themeMQ.matches) ? 'light' : 'dark';
+  const root = document.documentElement;
+  if (!root) return;
+  root.setAttribute('data-theme', t);
+  document.querySelectorAll('[data-theme-choice]').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.themeChoice === (pref || 'dark')));
+  });
+  const labelColor = getComputedStyle(root).getPropertyValue('--node-label').trim();
+  if (labelColor && labelColor !== themeLabelColor) {
+    themeLabelColor = labelColor;
+    nodesDS.update(nodesDS.get().map(n => ({ id: n.id, font: Object.assign({}, n.font, { color: labelColor }) })));
+  }
+}
+document.querySelectorAll('[data-theme-choice]').forEach(b => {
+  b.addEventListener('click', () => {
+    const pref = b.dataset.themeChoice;
+    try { localStorage.setItem(THEME_KEY, pref); } catch (e) {}
+    applyTheme(pref);
+  });
+});
+if (themeMQ) {
+  const onSchemeChange = () => { if (themePref() === 'system') applyTheme('system'); };
+  if (themeMQ.addEventListener) themeMQ.addEventListener('change', onSchemeChange);
+  else if (themeMQ.addListener) themeMQ.addListener(onSchemeChange);
+}
+applyTheme(themePref());
+
+network.once('stabilizationIterationsDone', () => {
+  network.setOptions({ physics: { enabled: false } });
+});
+
+function showInfo(nodeId) {
+  const n = nodesDS.get(nodeId);
+  if (!n) return;
+  const neighborIds = network.getConnectedNodes(nodeId);
+  const neighborItems = neighborIds.map(nid => {
+    const nb = nodesDS.get(nid);
+    const color = nb ? nb.color.background : '#555';
+    return `<span class="neighbor-link" style="border-left-color:${esc(color)}" data-nid="${esc(nid)}">${esc(nb ? nb.label : nid)}</span>`;
+  }).join('');
+  const isMetaNode = !n.file_type && !n.source_file;
+  let html = `<div class="field"><b>${esc(n.label)}</b></div>`;
+  if (!isMetaNode) {
+    html += `<div class="field">Type: ${esc(n.file_type || 'unknown')}</div>`;
+  }
+  html += `<div class="field">Community: ${esc(n.community_name || '')}</div>`;
+  if (!isMetaNode) {
+    html += `<div class="field">Source: ${esc(n.source_file || '-')}</div>`;
+  } else if (n.member_count !== undefined && n.member_count !== null) {
+    html += `<div class="field">Members: ${esc(n.member_count)}</div>`;
+  }
+  html += `<div class="field">Degree: ${n.degree}</div>`;
+  if (neighborIds.length) {
+    html += `<div class="field" style="margin-top:8px;color:var(--text-2);font-size:11px">Neighbors (${neighborIds.length})</div><div id="neighbors-list">${neighborItems}</div>`;
+  }
+  document.getElementById('info-content').innerHTML = html;
+}
+
+function focusNode(nodeId) {
+  network.focus(nodeId, { scale: 1.4, animation: true });
+  network.selectNodes([nodeId]);
+  showInfo(nodeId);
+}
+
+// Neighbor links use a data attribute + one delegated listener rather than an
+// inline onclick. A node id/label sourced from a document or a scraped URL
+// (graphify add) can contain a double-quote; dropping the stringified id
+// unescaped into a quoted onclick both broke every link and allowed a hostile
+// source to inject an event handler into the local report (stored XSS, #1838).
+// esc() on data-nid keeps the value inside the attribute; the listener reads it
+// back verbatim. Bound to document so it survives the innerHTML rebuild that
+// recreates #neighbors-list on each showInfo().
+document.addEventListener('click', e => {
+  const el = e.target.closest('.neighbor-link');
+  if (el && el.dataset.nid !== undefined) focusNode(el.dataset.nid);
+});
+
+// Sidebar tooltips reuse vis-network's .vis-tooltip style and 100ms tooltipDelay.
+// Names get one only when CSS ellipsis truncates them (the full text is still in
+// the DOM); counts always get one, to say what the number is. Text is set with
+// textContent only (labels are untrusted). Delegated on document so rows rebuilt
+// later (search results, showInfo()) are covered.
+const sidebarTip = document.createElement('div');
+sidebarTip.className = 'vis-tooltip';
+sidebarTip.style.cssText = 'white-space: normal; max-width: 360px; overflow-wrap: break-word;';
+document.body.appendChild(sidebarTip);
+let sidebarTipTimer = null;
+let sidebarTipEl = null;    // element whose text the tooltip shows
+let sidebarTipZone = null;  // element the pointer must leave to hide it
+function hideSidebarTip() {
+  clearTimeout(sidebarTipTimer);
+  sidebarTip.style.visibility = 'hidden';
+  sidebarTip.textContent = '';
+  sidebarTipEl = sidebarTipZone = null;
+}
+document.addEventListener('mouseover', e => {
+  const zone = e.target.closest && e.target.closest('.legend-count, .legend-item, .search-item, .neighbor-link');
+  // Anywhere on a legend row except its count (dot, checkbox, gaps, padding)
+  // stands for the row's name, so moving within the row never re-triggers it.
+  const el = zone && zone.classList.contains('legend-item') ? zone.querySelector('.legend-label') : zone;
+  if (!el || el === sidebarTipEl) return;
+  hideSidebarTip();
+  const isCount = el.classList.contains('legend-count');
+  if (!isCount && el.scrollWidth <= el.clientWidth) return;
+  const text = isCount ? `${el.textContent} ${el.textContent === '1' ? 'node' : 'nodes'}` : el.textContent;
+  sidebarTipEl = el;
+  sidebarTipZone = zone;
+  const x = e.clientX, y = e.clientY;
+  sidebarTipTimer = setTimeout(() => {
+    sidebarTip.textContent = text;
+    sidebarTip.style.left = sidebarTip.style.top = '0px';  // measure at full max-width
+    sidebarTip.style.visibility = 'visible';
+    const w = sidebarTip.offsetWidth, h = sidebarTip.offsetHeight;
+    sidebarTip.style.left = Math.max(4, Math.min(x + 12, window.innerWidth - w - 4)) + 'px';
+    sidebarTip.style.top = (y + 16 + h > window.innerHeight ? Math.max(4, y - h - 8) : y + 16) + 'px';
+  }, 100);
+});
+document.addEventListener('mouseout', e => {
+  if (sidebarTipZone && !sidebarTipZone.contains(e.relatedTarget)) hideSidebarTip();
+});
+// A click rebuilds or hides the row (showInfo(), search pick) without a mouseout.
+document.addEventListener('mousedown', hideSidebarTip);
+
+// Track hovered node — hover detection is more reliable than click params
+let hoveredNodeId = null;
+network.on('hoverNode', params => {
+  hoveredNodeId = params.node;
+  container.style.cursor = 'pointer';
+});
+network.on('blurNode', () => {
+  hoveredNodeId = null;
+  container.style.cursor = 'default';
+});
+container.addEventListener('click', () => {
+  if (hoveredNodeId !== null) {
+    showInfo(hoveredNodeId);
+    network.selectNodes([hoveredNodeId]);
+  }
+});
+network.on('click', params => {
+  if (params.nodes.length > 0) {
+    showInfo(params.nodes[0]);
+  } else if (hoveredNodeId === null) {
+    document.getElementById('info-content').innerHTML = '<span class="empty">Click a node to inspect it</span>';
+  }
+});
+
+const searchInput = document.getElementById('search');
+const searchResults = document.getElementById('search-results');
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.toLowerCase().trim();
+  searchResults.innerHTML = '';
+  if (!q) { searchResults.style.display = 'none'; return; }
+  const matches = RAW_NODES.filter(n => n.label.toLowerCase().includes(q)).slice(0, 20);
+  if (!matches.length) { searchResults.style.display = 'none'; return; }
+  searchResults.style.display = 'block';
+  matches.forEach(n => {
+    const el = document.createElement('div');
+    el.className = 'search-item';
+    el.textContent = n.label;
+    el.style.borderLeft = `3px solid ${n.color.background}`;
+    el.style.paddingLeft = '8px';
+    el.onclick = () => {
+      network.focus(n.id, { scale: 1.5, animation: true });
+      network.selectNodes([n.id]);
+      showInfo(n.id);
+      searchResults.style.display = 'none';
+      searchInput.value = '';
+    };
+    searchResults.appendChild(el);
+  });
+});
+document.addEventListener('click', e => {
+  if (!searchResults.contains(e.target) && e.target !== searchInput)
+    searchResults.style.display = 'none';
+});
+
+const hiddenCommunities = new Set();
+
+const selectAllCb = document.getElementById('select-all-cb');
+
+function updateSelectAllState() {
+  const total = LEGEND.length;
+  const hidden = hiddenCommunities.size;
+  selectAllCb.checked = hidden === 0;
+  selectAllCb.indeterminate = hidden > 0 && hidden < total;
+}
+
+function toggleAllCommunities(hide) {
+  document.querySelectorAll('.legend-item').forEach(item => {
+    hide ? item.classList.add('dimmed') : item.classList.remove('dimmed');
+  });
+  document.querySelectorAll('.legend-cb').forEach(cb => {
+    cb.checked = !hide;
+  });
+  LEGEND.forEach(c => {
+    if (hide) hiddenCommunities.add(c.cid); else hiddenCommunities.delete(c.cid);
+  });
+  const updates = RAW_NODES.map(n => ({ id: n.id, hidden: hide }));
+  nodesDS.update(updates);
+  updateSelectAllState();
+}
+
+const legendEl = document.getElementById('legend');
+LEGEND.forEach(c => {
+  const item = document.createElement('div');
+  item.className = 'legend-item';
+  item.dataset.community = String(c.cid);
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.className = 'legend-cb';
+  cb.checked = true;
+  cb.addEventListener('change', (e) => {
+    e.stopPropagation();
+    if (cb.checked) {
+      hiddenCommunities.delete(c.cid);
+      item.classList.remove('dimmed');
+    } else {
+      hiddenCommunities.add(c.cid);
+      item.classList.add('dimmed');
+    }
+    const updates = RAW_NODES
+      .filter(n => n.community === c.cid)
+      .map(n => ({ id: n.id, hidden: !cb.checked }));
+    nodesDS.update(updates);
+    updateSelectAllState();
+  });
+  item.innerHTML = `<div class="legend-dot" style="background:${c.color}"></div>
+    <span class="legend-label">${c.label}</span>
+    <span class="legend-count">${c.count}</span>`;
+  item.prepend(cb);
+  item.onclick = (e) => {
+    if (e.target === cb) return;
+    cb.checked = !cb.checked;
+    cb.dispatchEvent(new Event('change'));
+  };
+  legendEl.appendChild(item);
+});
+enableLegendReordering(legendEl);
+</script>
+<script>
+// Render hyperedges as shaded regions
+const hyperedges = [{"id": "crash_safe_tracking_pipeline", "label": "Crash-Safe Single-Writer Playtime Tracking", "nodes": ["srs_tracker_component", "srs_single_writer_channel", "docs_02_features_playtime_tracking_process_tree_matching", "docs_02_features_playtime_tracking_startup_reconciliation"], "relation": "form", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "docs/02-features/playtime-tracking.md"}, {"id": "low_resource_tray_lifecycle", "label": "Low-Resource Tray & Auto-Tray Focus-Safe Lifecycle", "nodes": ["srs_slint_ui", "srs_foreground_watcher", "srs_window_destruction_on_tray", "docs_02_features_settings_tray_lifecycle_auto_tray_latch"], "relation": "implement", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "docs/02-features/settings-tray-lifecycle.md"}, {"id": "single_writer_sqlite_architecture", "label": "Single-Writer SQLite Architecture", "nodes": ["docs_01_architecture_system_architecture_tracker", "docs_01_architecture_system_architecture_write_command_pipeline", "docs_01_architecture_system_architecture_sqlite_store", "docs_00_overview_constraints_and_guardrails_c_03_sqlite_single_writer"], "relation": "implement", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "docs/01-architecture/system-architecture.md"}, {"id": "static_site_publish_flow", "label": "Static Site Export, Preview & Publish Flow", "nodes": ["docs_01_architecture_system_architecture_exporter", "docs_01_architecture_system_architecture_dev_server", "docs_01_architecture_system_architecture_publisher", "docs_00_overview_product_and_scope_cloudflare_pages_target"], "relation": "participate_in", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "docs/01-architecture/system-architecture.md"}, {"id": "static_site_publish_pipeline", "label": "Static Site Export, Preview & Cloudflare Publish Flow", "nodes": ["srs_sqlite_store", "srs_static_exporter", "srs_dev_mode_axum", "srs_cloudflare_publisher"], "relation": "participate_in", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "srs.md"}, {"id": "tray_window_lifecycle", "label": "Tray & On-Demand Slint Window Lifecycle", "nodes": ["_agents_skills_playfolio_guardrails_skill_destroy_on_close_to_tray", "docs_01_architecture_system_architecture_slint_ui", "docs_01_architecture_system_architecture_foreground_watcher", "docs_03_ui_slint_ui_and_theming_repaint_on_change"], "relation": "participate_in", "confidence": "INFERRED", "confidence_score": 0.85, "source_file": "docs/03-ui-slint/ui-and-theming.md"}];
+// afterDrawing passes ctx already transformed to network coordinate space.
+// Draw node positions raw — no manual pan/zoom/DPR math needed.
+
+// Andrew's monotone chain. Returns the hull in counter-clockwise order, which
+// is what the perimeter must be traced in. Collinear and duplicate points
+// collapse to the extremes, so degenerate member sets render as a segment
+// rather than a zero-area crossed path.
+function convexHull(pts) {
+    const p = pts.slice().sort((a, b) => (a.x - b.x) || (a.y - b.y));
+    if (p.length < 3) return p;
+    const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    const build = seq => {
+        const out = [];
+        for (const q of seq) {
+            while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], q) <= 0) out.pop();
+            out.push(q);
+        }
+        out.pop();
+        return out;
+    };
+    const hull = build(p).concat(build(p.slice().reverse()));
+    return hull.length >= 3 ? hull : p;
+}
+network.on('afterDrawing', function(ctx) {
+    hyperedges.forEach(h => {
+        // Legend toggles only set `hidden` on nodes; getPositions() still
+        // returns them, so skip hidden members or their hull lingers.
+        const positions = h.nodes
+            .filter(nid => { const n = nodesDS.get(nid); return n && n.hidden !== true; })
+            .map(nid => network.getPositions([nid])[nid])
+            .filter(p => p !== undefined);
+        if (positions.length < 2) return;
+        ctx.save();
+        ctx.globalAlpha = 0.12;
+        ctx.fillStyle = '#6366f1';
+        ctx.strokeStyle = '#6366f1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        // Centroid and expanded hull in network coordinates.
+        // The perimeter must follow hull order, not h.nodes order: tracing the
+        // raw member order self-intersects whenever the layout does not happen
+        // to place members in angular order, filling as crossed wedges.
+        const cx = positions.reduce((s, p) => s + p.x, 0) / positions.length;
+        const cy = positions.reduce((s, p) => s + p.y, 0) / positions.length;
+        const hull = convexHull(positions);
+        const expanded = hull.map(p => ({
+            x: cx + (p.x - cx) * 1.15,
+            y: cy + (p.y - cy) * 1.15
+        }));
+        ctx.moveTo(expanded[0].x, expanded[0].y);
+        expanded.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 0.4;
+        ctx.stroke();
+        // Label
+        ctx.globalAlpha = 0.8;
+        ctx.fillStyle = '#4f46e5';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(h.label, cx, cy - 5);
+        ctx.restore();
+    });
+});
+</script>
+</body>
+</html>
