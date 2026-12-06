@@ -36,6 +36,18 @@ pub enum CoreError {
     /// Windows Credential Manager / keyring failure.
     #[error("credential store error: {0}")]
     SecretStore(String),
+
+    /// Backup encryption, decryption, or archive error (`FR-B01`, `FR-B03`).
+    #[error("backup error: {0}")]
+    Backup(String),
+
+    /// Cover decoding or image processing error (`FR-C02`).
+    #[error("image error: {0}")]
+    Image(String),
+
+    /// Network / Cloudflare Pages / cover fetch error (`FR-W02`, `FR-W03`).
+    #[error("network error: {0}")]
+    Network(String),
 }
 
 /// Result alias for `playfolio-core`.

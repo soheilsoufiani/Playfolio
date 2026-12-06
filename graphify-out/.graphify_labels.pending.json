@@ -1,10 +1,10 @@
 {
-  "3": "ImportSource",
+  "3": "lib.rs",
   "4": "SecretKey",
   "33": "tracker.rs",
   "34": "store.rs",
   "35": "migrations.rs",
-  "36": "WriteHandle",
+  "36": "backup.rs",
   "37": "CoreError",
   "38": "tracker_integration.rs",
   "39": "playfolio-app",
@@ -13,8 +13,13 @@
   "42": "win32.rs",
   "43": "AutoTrayStateMachine",
   "44": "WinEventHookGuard",
-  "45": "MonotonicClock",
+  "45": "Win32MonotonicClock",
   "46": ".snapshot",
   "47": "AtomicBool",
-  "48": "inspect_foreground_window"
+  "48": "inspect_foreground_window",
+  "49": "covers.rs",
+  "50": "publisher.rs",
+  "51": "WriteCommand",
+  "52": "spawn_tracker_thread",
+  "53": "TrackerEvent"
 }

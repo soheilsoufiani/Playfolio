@@ -10,11 +10,20 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
+age.workspace = true
+axum.workspace = true
+blake3.workspace = true
+csv.workspace = true
+image.workspace = true
 keyring.workspace = true
+reqwest.workspace = true
 rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tar.workspace = true
 thiserror.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
 tracing.workspace = true
 uuid.workspace = true
 

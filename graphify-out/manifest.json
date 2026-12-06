@@ -108,9 +108,9 @@
     "semantic_hash": "3420e495f39e4747a80bb9b50f1d9b10"
   },
   "Cargo.toml": {
-    "mtime": 1796569044.1497447,
-    "seen": 1796570195.1965892,
-    "ast_hash": "ea477d8cbdc47c2a0dff103203055a80",
+    "mtime": 1796570457.214913,
+    "seen": 1796571757.7994556,
+    "ast_hash": "6904df36d05f0b0d37da02f6cc82ee52",
     "semantic_hash": ""
   },
   "crates/playfolio-app/Cargo.toml": {
@@ -126,21 +126,21 @@
     "semantic_hash": ""
   },
   "crates/playfolio-core/Cargo.toml": {
-    "mtime": 1796569958.148763,
-    "seen": 1796570195.1966093,
-    "ast_hash": "bcd557e625ee8b1e4236a5d81279ab4e",
+    "mtime": 1796570457.2779107,
+    "seen": 1796571757.7998762,
+    "ast_hash": "a12d523d48161c656e350413ad58210c",
     "semantic_hash": ""
   },
   "crates/playfolio-core/src/error.rs": {
-    "mtime": 1796569044.15201,
-    "seen": 1796570195.1966183,
-    "ast_hash": "8d33edb8c15e4b8e85eca4c10e140fc8",
+    "mtime": 1796570457.353908,
+    "seen": 1796571757.7999036,
+    "ast_hash": "dacf6ecded52ddb5aabec2475bec4cb8",
     "semantic_hash": ""
   },
   "crates/playfolio-core/src/lib.rs": {
-    "mtime": 1796570036.609114,
-    "seen": 1796570195.1966217,
-    "ast_hash": "d5510a73d863927fb7cb4f11c2ced662",
+    "mtime": 1796570801.015266,
+    "seen": 1796571757.7999215,
+    "ast_hash": "f3a16008bc5a30d961deda76cb3590d6",
     "semantic_hash": ""
   },
   "crates/playfolio-core/src/migrations.rs": {
@@ -168,15 +168,15 @@
     "semantic_hash": ""
   },
   "crates/playfolio-core/src/store.rs": {
-    "mtime": 1796570036.4761183,
-    "seen": 1796570195.1966417,
-    "ast_hash": "7155989a93e9ac18ba803003fd485bdd",
+    "mtime": 1796570457.475904,
+    "seen": 1796571757.8004518,
+    "ast_hash": "a8ea73a1f1af5d2a92dd9430006b87d4",
     "semantic_hash": ""
   },
   "crates/playfolio-core/src/writer.rs": {
-    "mtime": 1796569044.1521873,
-    "seen": 1796570195.1966543,
-    "ast_hash": "9b91aedfeb6197ca5175fb148f092611",
+    "mtime": 1796570649.1163964,
+    "seen": 1796571757.8004699,
+    "ast_hash": "386fb5f312d0c02d0db6812f81e5550a",
     "semantic_hash": ""
   },
   "crates/playfolio-core/tests/store_integration.rs": {
@@ -198,39 +198,87 @@
     "semantic_hash": ""
   },
   "crates/playfolio-core/src/auto_tray.rs": {
-    "mtime": 1796570018.713715,
-    "seen": 1796570195.196614,
+    "mtime": 1796570269.2772703,
+    "seen": 1796571757.7998827,
     "ast_hash": "f8f275b3f02e61f131e7988f8c6d989e",
     "semantic_hash": ""
   },
   "crates/playfolio-core/src/process.rs": {
-    "mtime": 1796569958.2417598,
-    "seen": 1796570195.1966352,
+    "mtime": 1796570269.2782702,
+    "seen": 1796571757.8003206,
     "ast_hash": "abc45b2c4073e041a185849adb233b33",
     "semantic_hash": ""
   },
   "crates/playfolio-core/src/tracker.rs": {
-    "mtime": 1796570036.5511158,
-    "seen": 1796570195.1966448,
+    "mtime": 1796570269.2792702,
+    "seen": 1796571757.8004568,
     "ast_hash": "439eb8f1e15c1738813650d263fc4a32",
     "semantic_hash": ""
   },
   "crates/playfolio-core/src/tracking_engine.rs": {
-    "mtime": 1796569989.9226875,
-    "seen": 1796570195.196648,
+    "mtime": 1796570269.2812703,
+    "seen": 1796571757.8004615,
     "ast_hash": "0922f46f43ea58b236068ba876fbf178",
     "semantic_hash": ""
   },
   "crates/playfolio-core/src/win32.rs": {
-    "mtime": 1796570018.8077118,
-    "seen": 1796570195.1966512,
+    "mtime": 1796570269.2812703,
+    "seen": 1796571757.8004656,
     "ast_hash": "bae24830e687f70755d47f2bf0273b55",
     "semantic_hash": ""
   },
   "crates/playfolio-core/tests/tracker_integration.rs": {
-    "mtime": 1796570189.009981,
-    "seen": 1796570195.1966603,
+    "mtime": 1796570269.2812703,
+    "seen": 1796571757.8006036,
     "ast_hash": "36dc16fff6e6d96cbc93d1b1e969550a",
+    "semantic_hash": ""
+  },
+  "crates/playfolio-core/src/backup.rs": {
+    "mtime": 1796570728.6977208,
+    "seen": 1796571757.799889,
+    "ast_hash": "a3cccb7b2db2f0089cd7645658ff8d98",
+    "semantic_hash": ""
+  },
+  "crates/playfolio-core/src/covers.rs": {
+    "mtime": 1796570692.7419405,
+    "seen": 1796571757.799895,
+    "ast_hash": "a1dc85612f9bca66c55d635310d4f256",
+    "semantic_hash": ""
+  },
+  "crates/playfolio-core/src/dev_server.rs": {
+    "mtime": 1796570774.7251537,
+    "seen": 1796571757.7998993,
+    "ast_hash": "98bfc9ac53c95aa8b8d883da4e8b4136",
+    "semantic_hash": ""
+  },
+  "crates/playfolio-core/src/exporter.rs": {
+    "mtime": 1796570774.6441562,
+    "seen": 1796571757.7999086,
+    "ast_hash": "32aec60eba5d91de8894dc7beab22cb8",
+    "semantic_hash": ""
+  },
+  "crates/playfolio-core/src/imports.rs": {
+    "mtime": 1796570692.8659363,
+    "seen": 1796571757.799917,
+    "ast_hash": "9228a7443b3ed33e8c81dc5d07f6a1fd",
+    "semantic_hash": ""
+  },
+  "crates/playfolio-core/src/migration_json.rs": {
+    "mtime": 1796570728.8147168,
+    "seen": 1796571757.7999253,
+    "ast_hash": "302fc6a1fe76b27bf7f72df49298ad18",
+    "semantic_hash": ""
+  },
+  "crates/playfolio-core/src/publisher.rs": {
+    "mtime": 1796570774.8291502,
+    "seen": 1796571757.8003254,
+    "ast_hash": "ce97099244c0e031984e58675b0dd534",
+    "semantic_hash": ""
+  },
+  "crates/playfolio-core/tests/phase3_integration.rs": {
+    "mtime": 1796570801.102263,
+    "seen": 1796571757.8004744,
+    "ast_hash": "61e1a1358fbdfae77e608bc466ec9287",
     "semantic_hash": ""
   }
 }

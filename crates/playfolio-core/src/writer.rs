@@ -12,7 +12,7 @@ use rusqlite::Connection;
 
 use crate::error::{CoreError, Result};
 use crate::models::{AppSettings, Game, GameUpdate, NewGame, Profile, RemovedGameAssets};
-use crate::store;
+use crate::store::{self, NewImportedSession};
 
 /// Default bounded capacity for the single-writer command queue.
 pub const DEFAULT_WRITE_QUEUE_CAPACITY: usize = 64;
@@ -46,6 +46,14 @@ pub enum WriteCommand {
     },
     SaveSettings {
         settings: AppSettings,
+        reply: ReplyTx<()>,
+    },
+    ImportSessions {
+        sessions: Vec<NewImportedSession>,
+        reply: ReplyTx<usize>,
+    },
+    SnapshotDatabase {
+        dest_path: PathBuf,
         reply: ReplyTx<()>,
     },
     CheckpointWal {
@@ -109,6 +117,16 @@ impl WriteHandle {
     /// Persists non-secret application settings via the single-writer queue.
     pub fn save_settings(&self, settings: AppSettings) -> Result<()> {
         self.send_and_wait(|reply| WriteCommand::SaveSettings { settings, reply })
+    }
+
+    /// Inserts imported playtime sessions via the single-writer queue (`FR-I01..FR-I04`).
+    pub fn import_sessions(&self, sessions: Vec<NewImportedSession>) -> Result<usize> {
+        self.send_and_wait(|reply| WriteCommand::ImportSessions { sessions, reply })
+    }
+
+    /// Writes a consistent online SQLite backup snapshot to `dest_path` (`FR-B01`).
+    pub fn snapshot_database(&self, dest_path: PathBuf) -> Result<()> {
+        self.send_and_wait(|reply| WriteCommand::SnapshotDatabase { dest_path, reply })
     }
 
     /// Checkpoints the WAL file into the main SQLite database.
@@ -207,6 +225,20 @@ fn execute_command(conn: &mut Connection, cmd: WriteCommand) -> bool {
         }
         WriteCommand::SaveSettings { settings, reply } => {
             let _ = reply.send(store::save_settings(conn, &settings));
+            false
+        }
+        WriteCommand::ImportSessions { sessions, reply } => {
+            let _ = reply.send(store::add_imported_sessions(conn, &sessions));
+            false
+        }
+        WriteCommand::SnapshotDatabase { dest_path, reply } => {
+            let res = (|| -> Result<()> {
+                let mut dst = Connection::open(&dest_path)?;
+                let backup = rusqlite::backup::Backup::new(conn, &mut dst)?;
+                backup.run_to_completion(100, std::time::Duration::from_millis(5), None)?;
+                Ok(())
+            })();
+            let _ = reply.send(res);
             false
         }
         WriteCommand::CheckpointWal { reply } => {

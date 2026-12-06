@@ -514,6 +514,49 @@ pub fn get_settings(conn: &Connection) -> Result<AppSettings> {
     }
 }
 
+/// Input payload for an imported playtime session (`FR-I01..FR-I04`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewImportedSession {
+    pub game_id: String,
+    pub duration_s: i64,
+    pub import_source: ImportSource,
+}
+
+/// Inserts imported playtime sessions inside an immediate transaction (`FR-I01..FR-I04`).
+pub fn add_imported_sessions(
+    conn: &mut Connection,
+    sessions: &[NewImportedSession],
+) -> Result<usize> {
+    if sessions.is_empty() {
+        return Ok(0);
+    }
+    let now = unix_now_s();
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    for item in sessions {
+        if item.duration_s < 0 {
+            return Err(CoreError::Validation(
+                "imported duration cannot be negative".to_owned(),
+            ));
+        }
+        let sid = new_guid();
+        tx.execute(
+            "INSERT INTO sessions (
+                 id, game_id, started_mono, ended_mono, duration_s,
+                 degraded, imported, import_source, created_at
+             ) VALUES (?1, ?2, 0, 0, ?3, 0, 1, ?4, ?5)",
+            rusqlite::params![
+                sid,
+                item.game_id,
+                item.duration_s,
+                item.import_source.as_str(),
+                now,
+            ],
+        )?;
+    }
+    tx.commit()?;
+    Ok(sessions.len())
+}
+
 /// Persists non-secret [`AppSettings`] in the `settings` table inside an immediate transaction.
 pub fn save_settings(conn: &mut Connection, settings: &AppSettings) -> Result<()> {
     let json = serde_json::to_string(settings)?;
