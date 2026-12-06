@@ -49,10 +49,10 @@ struct CfEnvelope<T> {
     errors: Vec<CfErrorItem>,
 }
 
-#[derive(Deserialize)]
-struct CfErrorItem {
-    code: Option<i64>,
-    message: String,
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct CfErrorItem {
+    pub code: Option<i64>,
+    pub message: String,
 }
 
 #[derive(Deserialize)]

@@ -1,17 +1,17 @@
 # Graph Report - playfolio  (2026-12-06)
 
 ## Corpus Check
-- 48 files · ~40,803 words
+- 48 files · ~40,816 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 2, .slint 1)
 
 ## Summary
-- 569 nodes · 1223 edges · 54 communities (22 shown, 32 thin omitted)
+- 569 nodes · 1223 edges · 54 communities (19 shown, 35 thin omitted)
 - Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 71 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1e7c5ae7`
+- Built from commit: `710dede8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -49,9 +49,9 @@
 - Slint Gamer Themes
 - tracker.rs
 - store.rs
-- migrations.rs
+- dev_server.rs
+- WriteHandle
 - backup.rs
-- CoreError
 - tracker_integration.rs
 - playfolio-app
 - check_banned_apis.sh script
@@ -63,9 +63,9 @@
 - inspect_foreground_window
 - covers.rs
 - publisher.rs
-- WriteCommand
+- tracker_integration.rs
 - spawn_tracker_thread
-- TrackerEvent
+- MonotonicClock
 
 ## God Nodes (most connected - your core abstractions)
 1. `RuntimePaths` - 31 edges
@@ -84,12 +84,12 @@
   docs/00-overview/constraints-and-guardrails.md → .agents/skills/playfolio-guardrails/SKILL.md
 - `NF-S02 Allowed Tracking and Foreground APIs` --semantically_similar_to--> `Allowed Win32 APIs`  [INFERRED] [semantically similar]
   docs/00-overview/constraints-and-guardrails.md → .agents/skills/playfolio-guardrails/SKILL.md
+- `failed_migration_restores_pre_migration_database()` --calls--> `run_migrations()`  [INFERRED]
+  crates/playfolio-core/tests/store_integration.rs → crates/playfolio-core/src/migrations.rs
 - `Playfolio v1.0 Broken-Down SRS Index` --references--> `Playfolio`  [EXTRACTED]
   docs/README.md → README.md
 - `Feature Spec: Backup & Migration` --references--> `Playfolio SRS v1.0`  [EXTRACTED]
   docs/02-features/backup-and-migration.md → srs.md
-- `Feature Spec: Covers & Imports` --references--> `Playfolio SRS v1.0`  [EXTRACTED]
-  docs/02-features/covers-and-imports.md → srs.md
 
 ## Import Cycles
 - None detected.
@@ -102,7 +102,7 @@
 - **Static Site Export, Preview & Cloudflare Publish Flow** — srs_sqlite_store, srs_static_exporter, srs_dev_mode_axum, srs_cloudflare_publisher [EXTRACTED 1.00]
 - **Tray & On-Demand Slint Window Lifecycle** — _agents_skills_playfolio_guardrails_skill_destroy_on_close_to_tray, docs_01_architecture_system_architecture_slint_ui, docs_01_architecture_system_architecture_foreground_watcher, docs_03_ui_slint_ui_and_theming_repaint_on_change [INFERRED 0.85]
 
-## Communities (54 total, 32 thin omitted)
+## Communities (54 total, 35 thin omitted)
 
 ### Community 0 - "Core Guardrails & Constraints"
 Cohesion: 0.09
@@ -117,12 +117,12 @@ Cohesion: 0.22
 Nodes (9): Feature Spec: Backup & Migration, Feature Spec: Covers & Imports, Feature Spec: Library, Profile & Achievements, Feature Spec: Playtime Tracking, Feature Spec: Settings, Tray & Auto-Tray, Feature Spec: Static Site & Publish, Verification Spec: Acceptance & Release Checklist, Verification Spec: Performance & Reliability (+1 more)
 
 ### Community 3 - "lib.rs"
-Cohesion: 0.11
-Nodes (32): extract_vdf_apps_playtime(), GameLookup, GameLookup<'a>, ImportRowError, JsonImportRow, manual_hours_minutes_to_seconds(), parse_csv_import(), parse_json_import() (+24 more)
+Cohesion: 0.08
+Nodes (41): DEFAULT_THUMBNAIL_MAX_SIDE, looks_like_phone_telegram_link(), extract_vdf_apps_playtime(), GameLookup, GameLookup<'a>, ImportRowError, JsonImportRow, manual_hours_minutes_to_seconds() (+33 more)
 
 ### Community 4 - "SecretKey"
-Cohesion: 0.17
-Nodes (8): KEYRING_SERVICE, KeyringSecretStore, MemorySecretStore, SecretKey, CloudflareApiToken, SteamGridDbApiKey, SecretStore, SecretValue
+Cohesion: 0.11
+Nodes (12): KEYRING_SERVICE, KeyringSecretStore, MemorySecretStore, SecretKey, CloudflareApiToken, SteamGridDbApiKey, SecretStore, SecretValue (+4 more)
 
 ### Community 5 - "Workspace Crates & Migrations"
 Cohesion: 0.40
@@ -141,76 +141,64 @@ Cohesion: 0.50
 Nodes (4): Cloudflare Pages Publish Target, Static Site Exporter Component, Cloudflare Pages Publisher Component, Phase 3: Covers, Imports, Backup/age, Export, Dev Server & Publish
 
 ### Community 33 - "tracker.rs"
-Cohesion: 0.23
-Nodes (5): DEFAULT_POLL_CADENCE, TrackerStepHost, DEFAULT_WRITE_QUEUE_CAPACITY, ReplyTx, WriteReceiver
+Cohesion: 0.16
+Nodes (13): ForegroundSample, DEFAULT_POLL_CADENCE, TrackerEvent, AutoRestoreCompleted, ForegroundSample, SessionLockChanged, SetGlobalPaused, UserManualClose (+5 more)
 
 ### Community 34 - "store.rs"
 Cohesion: 0.07
-Nodes (56): DEFAULT_THUMBNAIL_MAX_SIDE, import_manual_cover(), escape_html(), export_static_site(), ExportSummary, format_playtime(), looks_like_phone_telegram_link(), normalize_telegram_username() (+48 more)
+Nodes (53): escape_html(), export_static_site(), ExportSummary, format_playtime(), normalize_telegram_username(), push_footer(), push_head(), push_profile_header() (+45 more)
 
-### Community 35 - "migrations.rs"
-Cohesion: 0.14
-Nodes (12): apply_pending(), configure_connection(), Migration, MIGRATIONS, remove_wal_sidecars(), run_migrations(), safety_backup_path(), open_writer_connection() (+4 more)
-
-### Community 36 - "backup.rs"
-Cohesion: 0.11
-Nodes (10): BackupManifest, collect_media_file(), create_encrypted_backup(), CreateBackupOptions, is_safe_rel_path(), MediaManifestEntry, remove_wal_sidecars(), restore_encrypted_backup() (+2 more)
-
-### Community 37 - "CoreError"
+### Community 37 - "backup.rs"
 Cohesion: 0.07
-Nodes (14): DevServerHandle, CoreError, Backup, Database, Image, Io, Json, Network (+6 more)
+Nodes (30): BackupManifest, collect_media_file(), create_encrypted_backup(), CreateBackupOptions, is_safe_rel_path(), MediaManifestEntry, remove_wal_sidecars(), restore_encrypted_backup() (+22 more)
 
 ### Community 38 - "tracker_integration.rs"
-Cohesion: 0.08
-Nodes (24): ProcessEnumerator, ProcessInfo, ProcessKey, ActiveSession, CRASH_HANDLER_MARKERS, DEFAULT_HEARTBEAT_INTERVAL_MS, finalize_unclosed_sessions(), IGNORED_EXES (+16 more)
+Cohesion: 0.12
+Nodes (14): extract_exe_name(), normalize_exe_path(), ProcessKey, ActiveSession, CRASH_HANDLER_MARKERS, DEFAULT_HEARTBEAT_INTERVAL_MS, IGNORED_EXES, IndexedGame (+6 more)
 
 ### Community 43 - "AutoTrayStateMachine"
 Cohesion: 0.12
-Nodes (7): AutoTrayAction, HideToTray, None, RestoreWindow, AutoTrayStateMachine, DEFAULT_FOREGROUND_GRACE_MS, ForegroundSample
+Nodes (6): AutoTrayAction, HideToTray, None, RestoreWindow, AutoTrayStateMachine, DEFAULT_FOREGROUND_GRACE_MS
 
 ### Community 46 - ".snapshot"
 Cohesion: 0.50
 Nodes (3): query_limited_process_info(), utf16_z_to_string(), Win32ProcessEnumerator
 
 ### Community 49 - "covers.rs"
-Cohesion: 0.08
-Nodes (22): CancelToken, cleanup_game_media_files(), COVER_WORKER_COUNT, CoverCallback, CoverJob, CoverWorkerPool, ensure_thumbnail_cached(), fetch_cover_for_game() (+14 more)
+Cohesion: 0.07
+Nodes (25): CancelToken, cleanup_game_media_files(), COVER_WORKER_COUNT, CoverCallback, CoverJob, CoverWorkerPool, ensure_thumbnail_cached(), fetch_cover_for_game() (+17 more)
 
 ### Community 50 - "publisher.rs"
 Cohesion: 0.13
 Nodes (19): build_client(), CF_API_BASE, CfDeployment, CfEnvelope, CfErrorItem, CloudflareAccount, collect_export_files(), ensure_pages_project() (+11 more)
 
-### Community 51 - "WriteCommand"
-Cohesion: 0.18
-Nodes (11): WriteCommand, AddGame, CheckpointWal, ImportSessions, RemoveGame, SaveSettings, Shutdown, SnapshotDatabase (+3 more)
+### Community 51 - "tracker_integration.rs"
+Cohesion: 0.22
+Nodes (11): ProcessEnumerator, ProcessInfo, finalize_unclosed_sessions(), write_channel(), crash_handlers_never_keep_session_alive_while_valid_child_tree_survives_bootstrapper(), degraded_admin_mode_and_deterministic_reboot_finalization(), duplicate_instances_and_multiple_exe_paths_count_once_per_game(), MockEnumerator (+3 more)
 
 ### Community 52 - "spawn_tracker_thread"
 Cohesion: 0.27
 Nodes (5): spawn_tracker_thread(), TrackerNotification, AutoTray, FatalError, Session
 
-### Community 53 - "TrackerEvent"
-Cohesion: 0.22
-Nodes (8): TrackerEvent, AutoRestoreCompleted, ForegroundSample, SessionLockChanged, SetGlobalPaused, UserManualClose, UserShow, TrackerHandle
-
 ## Knowledge Gaps
-- **110 isolated node(s):** `playfolio-core`, `Path`, `Database`, `Json`, `Io` (+105 more)
+- **110 isolated node(s):** `playfolio-core`, `Idle`, `Published`, `BackgroundFailed`, `LBrace` (+105 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 242 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **32 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **35 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `CoreError` connect `CoreError` to `tracker.rs`, `store.rs`, `lib.rs`, `backup.rs`, `SecretKey`, `migrations.rs`, `win32.rs`, `covers.rs`, `publisher.rs`?**
+- **Why does `CoreError` connect `backup.rs` to `store.rs`, `lib.rs`, `dev_server.rs`, `SecretKey`, `win32.rs`, `covers.rs`, `publisher.rs`?**
   _High betweenness centrality (0.087) - this node is a cross-community bridge._
-- **What connects `playfolio-core`, `Path`, `Database` to the rest of the system?**
+- **What connects `playfolio-core`, `Idle`, `Published` to the rest of the system?**
   _110 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Core Guardrails & Constraints` be split into smaller, more focused modules?**
   _Cohesion score 0.09486166007905138 - nodes in this community are weakly interconnected._
-- **Why does `Result` connect `CoreError` to `tracker.rs`, `store.rs`, `lib.rs`, `backup.rs`, `migrations.rs`, `SecretKey`, `tracker_integration.rs`, `win32.rs`, `covers.rs`, `publisher.rs`?**
+- **Why does `Result` connect `backup.rs` to `tracker.rs`, `store.rs`, `lib.rs`, `dev_server.rs`, `SecretKey`, `tracker_integration.rs`, `win32.rs`, `covers.rs`, `publisher.rs`?**
   _High betweenness centrality (0.079) - this node is a cross-community bridge._
 - **Should `lib.rs` be split into smaller, more focused modules?**
-  _Cohesion score 0.10609756097560975 - nodes in this community are weakly interconnected._
-- **Why does `RuntimePaths` connect `covers.rs` to `store.rs`, `migrations.rs`, `lib.rs`, `backup.rs`, `CoreError`, `tracker_integration.rs`?**
+  _Cohesion score 0.07744107744107744 - nodes in this community are weakly interconnected._
+- **Why does `RuntimePaths` connect `covers.rs` to `store.rs`, `lib.rs`, `SecretKey`, `backup.rs`, `tracker_integration.rs`?**
   _High betweenness centrality (0.043) - this node is a cross-community bridge._
-- **Should `store.rs` be split into smaller, more focused modules?**
-  _Cohesion score 0.06912280701754386 - nodes in this community are weakly interconnected._
+- **Should `SecretKey` be split into smaller, more focused modules?**
+  _Cohesion score 0.1066066066066066 - nodes in this community are weakly interconnected._
