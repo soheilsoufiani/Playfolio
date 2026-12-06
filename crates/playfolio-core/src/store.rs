@@ -83,6 +83,81 @@ pub fn list_games_batched(conn: &Connection) -> Result<Vec<GameSummary>> {
     Ok(out)
 }
 
+/// Lists all full [`Game`] records (used by the tracker to build its executable index).
+pub fn list_all_games(conn: &Connection) -> Result<Vec<Game>> {
+    let mut stmt = conn.prepare(
+        "SELECT
+             id, slug, display_name, exe_paths, steam_app_id, cover_path, cover_source,
+             comment, achievements_unlocked, achievements_total, paused, hidden,
+             created_at, updated_at
+         FROM games",
+    )?;
+
+    let rows = stmt.query_map([], |row| {
+        let exe_json: String = row.get(3)?;
+        let cover_src: Option<String> = row.get(6)?;
+        let unlocked: i64 = row.get(8)?;
+        let total: i64 = row.get(9)?;
+        let paused: i64 = row.get(10)?;
+        let hidden: i64 = row.get(11)?;
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, String>(2)?,
+            exe_json,
+            row.get::<_, Option<i64>>(4)?,
+            row.get::<_, Option<String>>(5)?,
+            cover_src,
+            row.get::<_, String>(7)?,
+            unlocked,
+            total,
+            paused != 0,
+            hidden != 0,
+            row.get::<_, i64>(12)?,
+            row.get::<_, i64>(13)?,
+        ))
+    })?;
+
+    let mut out = Vec::new();
+    for item in rows {
+        let (
+            id,
+            slug,
+            display_name,
+            exe_json,
+            steam_app_id,
+            cover_path,
+            cover_src,
+            comment,
+            unlocked,
+            total,
+            paused,
+            hidden,
+            created_at,
+            updated_at,
+        ) = item?;
+        let exe_paths: Vec<String> = serde_json::from_str(&exe_json)?;
+        let cover_source = cover_src.as_deref().map(CoverSource::parse).transpose()?;
+        out.push(Game {
+            id,
+            slug,
+            display_name,
+            exe_paths,
+            steam_app_id,
+            cover_path,
+            cover_source,
+            comment,
+            achievements_unlocked: unlocked.max(0) as u32,
+            achievements_total: total.max(0) as u32,
+            paused,
+            hidden,
+            created_at,
+            updated_at,
+        });
+    }
+    Ok(out)
+}
+
 /// Fetches a single full [`Game`] record by GUID.
 pub fn get_game(conn: &Connection, game_id: &str) -> Result<Option<Game>> {
     let mut stmt = conn.prepare(
