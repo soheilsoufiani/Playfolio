@@ -1,0 +1,22 @@
+[package]
+name = "playfolio-core"
+description = "Headless core library for Playfolio: SQLite store, migrations, single-writer command pipeline, and secret isolation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+keyring.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile = "3.14"

@@ -1,3 +1,13 @@
 {
-  "0": "README.md"
+  "3": "lib.rs",
+  "4": "SecretKey",
+  "33": "writer.rs",
+  "34": "store.rs",
+  "35": "migrations.rs",
+  "36": "WriteHandle",
+  "37": "RuntimePaths",
+  "38": "CoreError",
+  "39": "playfolio-app",
+  "40": "check_banned_apis.sh script",
+  "41": "check_banned_apis.ps1"
 }

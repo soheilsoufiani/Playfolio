@@ -36,6 +36,7 @@ obj/x64/
 [Rr]eleases/x86/
 bin/x86/
 obj/x86/
+graphify-out/
 
 [Ww][Ii][Nn]32/
 [Aa][Rr][Mm]/
@@ -445,3 +446,5 @@ coverage/
 
 # SRS
 Playfolio_SRS.md
+
+# Graphify
