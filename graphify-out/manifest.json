@@ -108,21 +108,21 @@
     "semantic_hash": "3420e495f39e4747a80bb9b50f1d9b10"
   },
   "Cargo.toml": {
-    "mtime": 1796572347.5408955,
-    "seen": 1796572359.3412142,
-    "ast_hash": "5ef1ef0266acb6b094ed35dcabb1f77e",
+    "mtime": 1797322926.0409405,
+    "seen": 1797323536.1482556,
+    "ast_hash": "56496a47a4baa7bede1fb4c378c38bad",
     "semantic_hash": ""
   },
   "crates/playfolio-app/Cargo.toml": {
-    "mtime": 1796569044.151331,
-    "seen": 1796570195.1965988,
-    "ast_hash": "23410fbe871fd0d100704a7a9869ad2c",
+    "mtime": 1797322926.143941,
+    "seen": 1797323536.1482687,
+    "ast_hash": "7d1d64349bcec9d7d57a281183f8f50a",
     "semantic_hash": ""
   },
   "crates/playfolio-app/src/main.rs": {
-    "mtime": 1796569044.1515405,
-    "seen": 1796570195.1966047,
-    "ast_hash": "438ac70a445aa13706fedbce28f5ebbd",
+    "mtime": 1797323269.5090797,
+    "seen": 1797323536.1483028,
+    "ast_hash": "caaf06bc3219ee6ca98f318c1c7090f2",
     "semantic_hash": ""
   },
   "crates/playfolio-core/Cargo.toml": {
@@ -279,6 +279,42 @@
     "mtime": 1796570801.102263,
     "seen": 1796571757.8004744,
     "ast_hash": "61e1a1358fbdfae77e608bc466ec9287",
+    "semantic_hash": ""
+  },
+  "crates/playfolio-app/build.rs": {
+    "mtime": 1797322926.2329412,
+    "seen": 1797323536.1482754,
+    "ast_hash": "c3da512d0574f6d2e64a672ad3c70e01",
+    "semantic_hash": ""
+  },
+  "crates/playfolio-app/src/app.rs": {
+    "mtime": 1797323269.343079,
+    "seen": 1797323536.1482832,
+    "ast_hash": "aadcd2d32a14f8a0b255c4e36e9d7354",
+    "semantic_hash": ""
+  },
+  "crates/playfolio-app/src/autostart.rs": {
+    "mtime": 1797323078.9123971,
+    "seen": 1797323536.1482947,
+    "ast_hash": "f4e78848db8dd3708815e431601e21cd",
+    "semantic_hash": ""
+  },
+  "crates/playfolio-app/src/renderer.rs": {
+    "mtime": 1797323078.7003958,
+    "seen": 1797323536.1483095,
+    "ast_hash": "7e7b32562dd17dcaf06a15e07fc00af8",
+    "semantic_hash": ""
+  },
+  "crates/playfolio-app/src/single_instance.rs": {
+    "mtime": 1797323078.7733963,
+    "seen": 1797323536.1483152,
+    "ast_hash": "f674dc1adc7b7ae9562d117fcb6aeb0a",
+    "semantic_hash": ""
+  },
+  "crates/playfolio-app/src/tray.rs": {
+    "mtime": 1797323078.9893978,
+    "seen": 1797323536.14832,
+    "ast_hash": "a64df0bb2f1aff4d1fd36ee50a713ee0",
     "semantic_hash": ""
   }
 }

@@ -1,0 +1,19 @@
+// Gamer theme tokens (Catppuccin Mocha dark default / Latte light, >= 4.5:1 contrast, §8.4-§8.5).
+
+export global Theme {
+    in-out property <bool> dark-mode: true;
+
+    out property <color> bg: dark-mode ? #1e1e2e : #eff1f5;
+    out property <color> sidebar-bg: dark-mode ? #181825 : #e6e9ef;
+    out property <color> surface: dark-mode ? #2a2b3d : #ffffff;
+    out property <color> surface-hover: dark-mode ? #313244 : #dce0e8;
+    out property <color> border: dark-mode ? #45475a : #bcc0cc;
+    out property <color> text-primary: dark-mode ? #cdd6f4 : #4c4f69;
+    out property <color> text-muted: dark-mode ? #a6adc8 : #5c5f77;
+    out property <color> accent: dark-mode ? #89b4fa : #1e66f5;
+    out property <color> accent-text: dark-mode ? #11111b : #ffffff;
+    out property <color> warning: dark-mode ? #f9e2af : #df8e1d;
+    out property <color> danger: dark-mode ? #f38ba8 : #d20f39;
+    out property <color> success: dark-mode ? #a6e3a1 : #40a02b;
+    out property <duration> transition-duration: 150ms;
+}

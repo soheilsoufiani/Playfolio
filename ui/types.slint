@@ -1,0 +1,23 @@
+// Shared UI data structs for Playfolio Slint screens.
+
+export struct GameTileData {
+    id: string,
+    slug: string,
+    display-name: string,
+    playtime-label: string,
+    achievement-label: string,
+    has-cover: bool,
+    cover: image,
+    paused: bool,
+    hidden: bool,
+    has-degraded: bool,
+}
+
+export struct SessionRowData {
+    id: string,
+    started-label: string,
+    duration-label: string,
+    degraded: bool,
+    imported: bool,
+    import-source: string,
+}

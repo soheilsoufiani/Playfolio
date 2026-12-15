@@ -1,0 +1,161 @@
+// First-Run Guided Wizard (SRS §7.5 NF-U01, FR-P02, FR-G01).
+
+import { Button, LineEdit, VerticalBox, HorizontalBox } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+
+export component FirstRunWizard inherits Rectangle {
+    in-out property <string> slug: "";
+    in-out property <string> first-game-name: "";
+    in-out property <string> first-game-exe: "";
+    in-out property <string> telegram-username: "";
+    in-out property <string> status-message: "";
+
+    callback pick-first-game-exe();
+    callback finish-wizard(string, string, string, string);
+    callback skip-wizard();
+
+    background: Theme.bg;
+
+    VerticalBox {
+        padding: 32px;
+        spacing: 16px;
+        max-width: 640px;
+
+        Text {
+            text: "Welcome to Playfolio";
+            font-size: 24px;
+            font-weight: 700;
+            color: Theme.text-primary;
+        }
+        Text {
+            text: "Quick local-first setup. No account, no card, and no login required to start tracking.";
+            color: Theme.text-muted;
+            wrap: word-wrap;
+        }
+
+        // Step 1: Page Slug
+        Rectangle {
+            background: Theme.surface;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.border;
+            VerticalBox {
+                padding: 14px;
+                spacing: 6px;
+                Text {
+                    text: "1. Choose your static site slug (e.g. myname -> myname.pages.dev)";
+                    font-weight: 600;
+                    color: Theme.text-primary;
+                }
+                Text {
+                    text: "Warning: On Cloudflare Pages, a *.pages.dev address cannot be renamed once created. Fixing a typo requires deleting and recreating the project.";
+                    font-size: 12px;
+                    color: Theme.warning;
+                    wrap: word-wrap;
+                }
+                LineEdit {
+                    text <=> root.slug;
+                    placeholder-text: "myname (optional for now)";
+                }
+            }
+        }
+
+        // Step 2: First Game
+        Rectangle {
+            background: Theme.surface;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.border;
+            VerticalBox {
+                padding: 14px;
+                spacing: 6px;
+                Text {
+                    text: "2. Add your first game";
+                    font-weight: 600;
+                    color: Theme.text-primary;
+                }
+                Text {
+                    text: "Select the actual game .exe (not a launcher executable). Launchers are never counted.";
+                    font-size: 12px;
+                    color: Theme.warning;
+                    wrap: word-wrap;
+                }
+                HorizontalBox {
+                    spacing: 8px;
+                    LineEdit {
+                        text <=> root.first-game-exe;
+                        placeholder-text: "C:\\Games\\...\\game.exe";
+                        read-only: true;
+                    }
+                    Button {
+                        text: "Browse .exe...";
+                        clicked => { root.pick-first-game-exe(); }
+                    }
+                }
+                LineEdit {
+                    text <=> root.first-game-name;
+                    placeholder-text: "Display name (auto-filled from .exe)";
+                }
+            }
+        }
+
+        // Step 3 & 4: Optional Telegram & Backup Note
+        Rectangle {
+            background: Theme.surface;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.border;
+            VerticalBox {
+                padding: 14px;
+                spacing: 6px;
+                Text {
+                    text: "3. Optional: Public Telegram channel username";
+                    font-weight: 600;
+                    color: Theme.text-primary;
+                }
+                Text {
+                    text: "Your public Telegram channel username, not your page address. Never use a phone-number link.";
+                    font-size: 12px;
+                    color: Theme.text-muted;
+                    wrap: word-wrap;
+                }
+                LineEdit {
+                    text <=> root.telegram-username;
+                    placeholder-text: "channel_username (optional)";
+                }
+                Text {
+                    text: "4. Backups: You can create an age passphrase-encrypted backup anytime in Settings. Passphrases are never stored or recoverable.";
+                    font-size: 12px;
+                    color: Theme.text-muted;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        if root.status-message != "" : Text {
+            text: root.status-message;
+            color: Theme.danger;
+            wrap: word-wrap;
+        }
+
+        HorizontalBox {
+            spacing: 12px;
+            Button {
+                text: "Finish & Start Tracking";
+                primary: true;
+                clicked => {
+                    root.finish-wizard(
+                        root.slug,
+                        root.first-game-name,
+                        root.first-game-exe,
+                        root.telegram-username,
+                    );
+                }
+            }
+            Button {
+                text: "Skip for now";
+                clicked => { root.skip-wizard(); }
+            }
+        }
+    }
+}

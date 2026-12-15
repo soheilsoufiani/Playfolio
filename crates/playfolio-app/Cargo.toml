@@ -12,5 +12,19 @@ workspace = true
 [dependencies]
 anyhow.workspace = true
 playfolio-core = { path = "../playfolio-core" }
+rfd.workspace = true
 slint.workspace = true
 tracing.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_OpenGL",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }

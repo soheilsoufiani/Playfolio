@@ -1,4 +1,13 @@
-import { VerticalBox } from "std-widgets.slint";
+// Playfolio v1.0 Desktop UI (Slint >= 1.17, FemtoVG default + software fallback).
+
+import {
+    Button, CheckBox, HorizontalBox, LineEdit, ListView, ScrollView, Switch, TextEdit, VerticalBox
+} from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { GameTileData, SessionRowData } from "types.slint";
+import { FirstRunWizard } from "wizard.slint";
+
+export { Theme, GameTileData, SessionRowData }
 
 export component MainWindow inherits Window {
     title: "Playfolio";
@@ -6,10 +15,929 @@ export component MainWindow inherits Window {
     preferred-height: 680px;
     min-width: 800px;
     min-height: 560px;
+    background: Theme.bg;
 
-    VerticalBox {
-        Text {
-            text: "Playfolio v1.0 (Phase 4 UI pending)";
+    // Navigation: 0 = Library, 1 = GamePage, 2 = AddGame, 3 = Settings, 4 = Publish/DevMode
+    in-out property <int> active-screen: 0;
+    in-out property <bool> show-wizard: false;
+    in-out property <string> wizard-slug: "";
+    in-out property <string> wizard-game-name: "";
+    in-out property <string> wizard-game-exe: "";
+    in-out property <string> wizard-telegram: "";
+    in-out property <string> banner-message: "";
+    in-out property <bool> banner-is-error: false;
+
+    // Library state
+    in-out property <[GameTileData]> library-games: [];
+    in-out property <string> search-query: "";
+    in-out property <int> sort-mode: 0; // 0=Name, 1=Most Played, 2=Recently Played
+
+    // Selected Game Page state
+    in-out property <string> detail-id: "";
+    in-out property <string> detail-slug: "";
+    in-out property <string> detail-name: "";
+    in-out property <string> detail-exe-paths-multiline: "";
+    in-out property <string> detail-steam-app-id: "";
+    in-out property <string> detail-playtime-label: "0s";
+    in-out property <bool> detail-has-degraded: false;
+    in-out property <bool> detail-has-cover: false;
+    in-out property <image> detail-cover;
+    in-out property <string> detail-ach-unlocked: "0";
+    in-out property <string> detail-ach-total: "0";
+    in-out property <string> detail-ach-pct-label: "";
+    in-out property <string> detail-comment: "";
+    in-out property <bool> detail-paused: false;
+    in-out property <bool> detail-hidden: false;
+    in-out property <[SessionRowData]> detail-sessions: [];
+    in-out property <string> manual-import-hours: "0";
+    in-out property <string> manual-import-minutes: "0";
+    in-out property <bool> confirm-remove-open: false;
+
+    // Add Game state
+    in-out property <string> add-name: "";
+    in-out property <string> add-exe-path: "";
+    in-out property <string> add-steam-app-id: "";
+    in-out property <string> add-cover-path: "";
+    in-out property <string> add-comment: "";
+
+    // Profile & Settings state (exact 6 coarse toggles + Dark/Light theme + Backup)
+    in-out property <string> profile-display-name: "";
+    in-out property <string> profile-slug: "";
+    in-out property <string> profile-avatar-path: "";
+    in-out property <string> profile-bio: "";
+    in-out property <string> profile-telegram: "";
+
+    in-out property <bool> toggle-auto-tray: true;
+    in-out property <bool> toggle-restore-on-exit: false;
+    in-out property <bool> toggle-auto-publish: false;
+    in-out property <bool> toggle-cover-auto-fetch: true;
+    in-out property <bool> toggle-start-with-windows: false;
+    in-out property <bool> toggle-disable-achievements: false;
+
+    // Secrets (never stored in SQLite; stored in Windows Credential Manager)
+    in-out property <string> secret-cloudflare-token: "";
+    in-out property <string> secret-steamgriddb-key: "";
+
+    // Create/Restore Backup dialog state
+    in-out property <bool> backup-dialog-open: false;
+    in-out property <bool> backup-is-restore: false;
+    in-out property <bool> backup-include-media: false; // OFF by default (FR-B01)
+    in-out property <string> backup-passphrase: "";
+
+    // Publish & Developer Mode state
+    in-out property <string> active-renderer-name: "femtovg";
+    in-out property <string> export-dir-path: "";
+    in-out property <bool> dev-server-running: false;
+    in-out property <string> dev-server-url: "";
+    in-out property <string> last-publish-url: "";
+    in-out property <string> publish-status-badge: "";
+    in-out property <bool> publish-status-is-error: false;
+
+    // Callbacks: Wizard
+    callback wizard-pick-exe();
+    callback wizard-finish(string, string, string, string);
+    callback wizard-skip();
+
+    // Callbacks: Library & Navigation
+    callback search-changed(string);
+    callback sort-changed(int);
+    callback open-game-page(string);
+
+    // Callbacks: Game Page
+    callback save-game-edits(string, string, string, string, string, bool, bool);
+    callback save-game-achievements(string, string, string);
+    callback pick-game-cover(string);
+    callback refresh-game-cover(string);
+    callback import-manual-playtime(string, string, string);
+    callback confirm-remove-game(string);
+
+    // Callbacks: Add Game
+    callback pick-add-exe();
+    callback pick-add-cover();
+    callback submit-add-game(string, string, string, string, string);
+
+    // Callbacks: Profile, Settings, Secrets, Imports & Backup
+    callback pick-profile-avatar();
+    callback save-profile(string, string, string, string, string);
+    callback save-toggles(bool, bool, bool, bool, bool, bool, bool);
+    callback save-secrets(string, string);
+    callback trigger-csv-import();
+    callback trigger-json-import();
+    callback trigger-steam-vdf-import();
+    callback trigger-steam-json-import();
+    callback trigger-json-migration-export();
+    callback trigger-json-migration-import();
+    callback submit-create-backup(bool, string);
+    callback submit-restore-backup(string);
+
+    // Callbacks: Export, Developer Mode & Publish
+    callback trigger-export();
+    callback toggle-dev-server();
+    callback trigger-publish();
+
+    if root.show-wizard : FirstRunWizard {
+        width: 100%;
+        height: 100%;
+        slug <=> root.wizard-slug;
+        first-game-name <=> root.wizard-game-name;
+        first-game-exe <=> root.wizard-game-exe;
+        telegram-username <=> root.wizard-telegram;
+        pick-first-game-exe => { root.wizard-pick-exe(); }
+        finish-wizard(slug, name, exe, tg) => { root.wizard-finish(slug, name, exe, tg); }
+        skip-wizard => { root.wizard-skip(); }
+    }
+
+    if !root.show-wizard : HorizontalLayout {
+        // Sidebar navigation
+        Rectangle {
+            width: 210px;
+            background: Theme.sidebar-bg;
+            border-width: 1px;
+            border-color: Theme.border;
+
+            VerticalBox {
+                padding: 14px;
+                spacing: 8px;
+
+                Text {
+                    text: "Playfolio";
+                    font-size: 20px;
+                    font-weight: 700;
+                    color: Theme.text-primary;
+                }
+
+                Rectangle { height: 8px; }
+
+                Button {
+                    text: "Library";
+                    primary: root.active-screen == 0 || root.active-screen == 1;
+                    clicked => { root.active-screen = 0; }
+                }
+                Button {
+                    text: "+ Add Game";
+                    primary: root.active-screen == 2;
+                    clicked => { root.active-screen = 2; }
+                }
+                Button {
+                    text: "Profile & Settings";
+                    primary: root.active-screen == 3;
+                    clicked => { root.active-screen = 3; }
+                }
+                Button {
+                    text: "Publish & Dev Mode";
+                    primary: root.active-screen == 4;
+                    clicked => { root.active-screen = 4; }
+                }
+
+                Rectangle { vertical-stretch: 1; }
+
+                Text {
+                    text: "Renderer: " + root.active-renderer-name;
+                    font-size: 11px;
+                    color: Theme.text-muted;
+                }
+            }
+        }
+
+        // Main content area
+        VerticalLayout {
+            horizontal-stretch: 1;
+
+            if root.banner-message != "" : Rectangle {
+                background: root.banner-is-error ? Theme.danger : Theme.surface;
+                border-width: 1px;
+                border-color: Theme.border;
+                HorizontalBox {
+                    padding: 10px;
+                    Text {
+                        text: root.banner-message;
+                        color: root.banner-is-error ? #11111b : Theme.text-primary;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+                    Button {
+                        text: "Dismiss";
+                        clicked => { root.banner-message = ""; }
+                    }
+                }
+            }
+
+            // SCREEN 0: Library
+            if root.active-screen == 0 : VerticalBox {
+                padding: 20px;
+                spacing: 12px;
+                vertical-stretch: 1;
+
+                HorizontalBox {
+                    spacing: 10px;
+                    LineEdit {
+                        text <=> root.search-query;
+                        placeholder-text: "Search games by name...";
+                        horizontal-stretch: 1;
+                        edited(val) => { root.search-changed(val); }
+                    }
+                    Button {
+                        text: "Name";
+                        primary: root.sort-mode == 0;
+                        clicked => { root.sort-mode = 0; root.sort-changed(0); }
+                    }
+                    Button {
+                        text: "Most Played";
+                        primary: root.sort-mode == 1;
+                        clicked => { root.sort-mode = 1; root.sort-changed(1); }
+                    }
+                    Button {
+                        text: "Recently Played";
+                        primary: root.sort-mode == 2;
+                        clicked => { root.sort-mode = 2; root.sort-changed(2); }
+                    }
+                }
+
+                if root.library-games.length == 0 : VerticalBox {
+                    padding: 32px;
+                    spacing: 8px;
+                    Text {
+                        text: "No games in your library yet.";
+                        font-size: 16px;
+                        color: Theme.text-primary;
+                    }
+                    Text {
+                        text: "Click '+ Add Game' to pick a game's .exe and start tracking Steam-like Time.";
+                        color: Theme.text-muted;
+                    }
+                }
+
+                // Virtualized list of game rows
+                ListView {
+                    vertical-stretch: 1;
+                    for game in root.library-games : Rectangle {
+                        height: 76px;
+                        background: Theme.surface;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+
+                        animate background { duration: Theme.transition-duration; }
+
+                        HorizontalBox {
+                            padding: 10px;
+                            spacing: 12px;
+
+                            Rectangle {
+                                width: 44px;
+                                height: 56px;
+                                background: Theme.sidebar-bg;
+                                border-radius: 4px;
+                                if game.has-cover : Image {
+                                    width: 100%;
+                                    height: 100%;
+                                    source: game.cover;
+                                    image-fit: cover;
+                                }
+                                if !game.has-cover : Text {
+                                    text: "No\nImg";
+                                    font-size: 10px;
+                                    color: Theme.text-muted;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: 4px;
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    Text {
+                                        text: game.display-name;
+                                        font-size: 15px;
+                                        font-weight: 600;
+                                        color: Theme.text-primary;
+                                    }
+                                    if game.has-degraded : Text {
+                                        text: "⚠";
+                                        color: Theme.warning;
+                                        font-size: 14px;
+                                    }
+                                    if game.paused : Text {
+                                        text: "[Paused]";
+                                        color: Theme.text-muted;
+                                        font-size: 12px;
+                                    }
+                                    if game.hidden : Text {
+                                        text: "[Hidden]";
+                                        color: Theme.text-muted;
+                                        font-size: 12px;
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    Text {
+                                        text: game.playtime-label;
+                                        color: Theme.text-muted;
+                                        font-size: 13px;
+                                    }
+                                    if !root.toggle-disable-achievements && game.achievement-label != "" : Text {
+                                        text: game.achievement-label;
+                                        color: Theme.accent;
+                                        font-size: 13px;
+                                    }
+                                }
+                            }
+
+                            Button {
+                                text: "Open";
+                                clicked => { root.open-game-page(game.id); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // SCREEN 1: Game Page
+            if root.active-screen == 1 : ScrollView {
+                vertical-stretch: 1;
+                VerticalBox {
+                    padding: 20px;
+                    spacing: 14px;
+
+                    HorizontalBox {
+                        spacing: 10px;
+                        Button {
+                            text: "<- Back to Library";
+                            clicked => { root.active-screen = 0; }
+                        }
+                        Text {
+                            text: root.detail-name;
+                            font-size: 20px;
+                            font-weight: 700;
+                            color: Theme.text-primary;
+                            horizontal-stretch: 1;
+                        }
+                        if root.detail-has-degraded : Text {
+                            text: "⚠ Running as Administrator";
+                            color: Theme.warning;
+                            font-size: 13px;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    HorizontalBox {
+                        spacing: 16px;
+                        Rectangle {
+                            width: 140px;
+                            height: 200px;
+                            background: Theme.surface;
+                            border-radius: 8px;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            if root.detail-has-cover : Image {
+                                width: 100%;
+                                height: 100%;
+                                source: root.detail-cover;
+                                image-fit: cover;
+                            }
+                            if !root.detail-has-cover : Text {
+                                text: "No Cover";
+                                color: Theme.text-muted;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        VerticalBox {
+                            horizontal-stretch: 1;
+                            spacing: 8px;
+                            Text {
+                                text: root.detail-playtime-label;
+                                font-size: 22px;
+                                font-weight: 700;
+                                color: Theme.text-primary;
+                            }
+                            Text {
+                                text: "Runtime — like Steam: from game open to game close, even if you alt-tab or go AFK.";
+                                color: Theme.text-muted;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                            Text {
+                                text: "URL Slug (immutable GUID): " + root.detail-slug;
+                                color: Theme.text-muted;
+                                font-size: 11px;
+                            }
+                            HorizontalBox {
+                                spacing: 8px;
+                                Button {
+                                    text: "Pick Cover...";
+                                    clicked => { root.pick-game-cover(root.detail-id); }
+                                }
+                                Button {
+                                    text: "Refresh Cover";
+                                    clicked => { root.refresh-game-cover(root.detail-id); }
+                                }
+                            }
+                            HorizontalBox {
+                                spacing: 16px;
+                                Switch {
+                                    text: "Pause tracking";
+                                    checked <=> root.detail-paused;
+                                }
+                                Switch {
+                                    text: "Mark as hidden from site";
+                                    checked <=> root.detail-hidden;
+                                }
+                            }
+                        }
+                    }
+
+                    if !root.toggle-disable-achievements : Rectangle {
+                        background: Theme.surface;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        HorizontalBox {
+                            padding: 12px;
+                            spacing: 8px;
+                            Text {
+                                text: "Achievements (manual entry):";
+                                color: Theme.text-primary;
+                                vertical-alignment: center;
+                            }
+                            LineEdit {
+                                width: 70px;
+                                text <=> root.detail-ach-unlocked;
+                                input-type: InputType.number;
+                            }
+                            Text { text: "of"; color: Theme.text-muted; vertical-alignment: center; }
+                            LineEdit {
+                                width: 70px;
+                                text <=> root.detail-ach-total;
+                                input-type: InputType.number;
+                            }
+                            Text {
+                                text: root.detail-ach-pct-label;
+                                color: Theme.accent;
+                                vertical-alignment: center;
+                            }
+                            Button {
+                                text: "Save Achievements";
+                                clicked => {
+                                    root.save-game-achievements(
+                                        root.detail-id,
+                                        root.detail-ach-unlocked,
+                                        root.detail-ach-total,
+                                    );
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        background: Theme.surface;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        VerticalBox {
+                            padding: 12px;
+                            spacing: 8px;
+                            Text { text: "Game Details & Exe Paths (one per line)"; font-weight: 600; color: Theme.text-primary; }
+                            LineEdit {
+                                text <=> root.detail-name;
+                                placeholder-text: "Display name";
+                            }
+                            LineEdit {
+                                text <=> root.detail-steam-app-id;
+                                placeholder-text: "Optional Steam App ID";
+                                input-type: InputType.number;
+                            }
+                            TextEdit {
+                                height: 70px;
+                                text <=> root.detail-exe-paths-multiline;
+                            }
+                            Text { text: "Your Comment (published on your static site)"; font-weight: 600; color: Theme.text-primary; }
+                            TextEdit {
+                                height: 70px;
+                                text <=> root.detail-comment;
+                            }
+                            HorizontalBox {
+                                spacing: 10px;
+                                Button {
+                                    text: "Save Changes";
+                                    primary: true;
+                                    clicked => {
+                                        root.save-game-edits(
+                                            root.detail-id,
+                                            root.detail-name,
+                                            root.detail-exe-paths-multiline,
+                                            root.detail-steam-app-id,
+                                            root.detail-comment,
+                                            root.detail-paused,
+                                            root.detail-hidden,
+                                        );
+                                    }
+                                }
+                                Button {
+                                    text: "Remove Game";
+                                    clicked => { root.confirm-remove-open = true; }
+                                }
+                            }
+                        }
+                    }
+
+                    if root.confirm-remove-open : Rectangle {
+                        background: Theme.surface;
+                        border-width: 2px;
+                        border-color: Theme.danger;
+                        border-radius: 8px;
+                        VerticalBox {
+                            padding: 12px;
+                            spacing: 8px;
+                            Text {
+                                text: "Remove this game from Playfolio? This permanently deletes the game and all its tracked sessions from Playfolio (uninstalling files on disk outside Playfolio keeps history intact).";
+                                color: Theme.danger;
+                                wrap: word-wrap;
+                            }
+                            HorizontalBox {
+                                spacing: 10px;
+                                Button {
+                                    text: "Confirm Hard Delete";
+                                    clicked => {
+                                        root.confirm-remove-open = false;
+                                        root.confirm-remove-game(root.detail-id);
+                                    }
+                                }
+                                Button {
+                                    text: "Cancel";
+                                    clicked => { root.confirm-remove-open = false; }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        background: Theme.surface;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        HorizontalBox {
+                            padding: 12px;
+                            spacing: 8px;
+                            Text { text: "Add Manual Prior Playtime:"; color: Theme.text-primary; vertical-alignment: center; }
+                            LineEdit { width: 64px; text <=> root.manual-import-hours; input-type: InputType.number; }
+                            Text { text: "h"; color: Theme.text-muted; vertical-alignment: center; }
+                            LineEdit { width: 64px; text <=> root.manual-import-minutes; input-type: InputType.number; }
+                            Text { text: "m"; color: Theme.text-muted; vertical-alignment: center; }
+                            Button {
+                                text: "Add Imported Time";
+                                clicked => {
+                                    root.import-manual-playtime(
+                                        root.detail-id,
+                                        root.manual-import-hours,
+                                        root.manual-import-minutes,
+                                    );
+                                }
+                            }
+                        }
+                    }
+
+                    Text { text: "Session History"; font-weight: 600; color: Theme.text-primary; }
+                    ListView {
+                        height: 180px;
+                        for sess in root.detail-sessions : Rectangle {
+                            height: 36px;
+                            background: Theme.surface;
+                            border-bottom-width: 1px;
+                            border-color: Theme.border;
+                            HorizontalBox {
+                                padding: 8px;
+                                spacing: 10px;
+                                Text { text: sess.started-label; color: Theme.text-muted; horizontal-stretch: 1; }
+                                Text { text: sess.duration-label; color: Theme.text-primary; }
+                                if sess.degraded : Text { text: "⚠ Admin"; color: Theme.warning; }
+                                if sess.imported : Text { text: "Imported (" + sess.import-source + ")"; color: Theme.accent; }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // SCREEN 2: Add Game
+            if root.active-screen == 2 : ScrollView {
+                vertical-stretch: 1;
+                VerticalBox {
+                    padding: 24px;
+                    spacing: 12px;
+                    max-width: 640px;
+
+                    Text { text: "Add Game"; font-size: 20px; font-weight: 700; color: Theme.text-primary; }
+                    Text {
+                        text: "Select the actual game .exe (never a launcher executable). If you pick a launcher by mistake, you can edit exe paths on the Game page.";
+                        color: Theme.warning;
+                        wrap: word-wrap;
+                    }
+                    HorizontalBox {
+                        spacing: 8px;
+                        LineEdit {
+                            text <=> root.add-exe-path;
+                            placeholder-text: "C:\\Games\\...\\game.exe";
+                            read-only: true;
+                        }
+                        Button {
+                            text: "Pick .exe...";
+                            clicked => { root.pick-add-exe(); }
+                        }
+                    }
+                    LineEdit { text <=> root.add-name; placeholder-text: "Display name"; }
+                    LineEdit { text <=> root.add-steam-app-id; placeholder-text: "Optional Steam App ID (for Steam CDN covers)"; input-type: InputType.number; }
+                    HorizontalBox {
+                        spacing: 8px;
+                        LineEdit { text <=> root.add-cover-path; placeholder-text: "Optional manual cover image path"; read-only: true; }
+                        Button { text: "Pick Cover..."; clicked => { root.pick-add-cover(); } }
+                    }
+                    TextEdit { height: 80px; text <=> root.add-comment; }
+                    Button {
+                        text: "Add Game to Library";
+                        primary: true;
+                        clicked => {
+                            root.submit-add-game(
+                                root.add-name,
+                                root.add-exe-path,
+                                root.add-steam-app-id,
+                                root.add-cover-path,
+                                root.add-comment,
+                            );
+                        }
+                    }
+                }
+            }
+
+            // SCREEN 3: Profile & Settings
+            if root.active-screen == 3 : ScrollView {
+                vertical-stretch: 1;
+                VerticalBox {
+                    padding: 24px;
+                    spacing: 16px;
+
+                    Text { text: "Profile"; font-size: 20px; font-weight: 700; color: Theme.text-primary; }
+                    Rectangle {
+                        background: Theme.surface;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        VerticalBox {
+                            padding: 14px;
+                            spacing: 8px;
+                            LineEdit { text <=> root.profile-display-name; placeholder-text: "Display name"; }
+                            Text {
+                                text: "Page slug (e.g. myname -> myname.pages.dev). Cannot be renamed on Cloudflare Pages without recreating the project.";
+                                font-size: 12px;
+                                color: Theme.warning;
+                                wrap: word-wrap;
+                            }
+                            LineEdit { text <=> root.profile-slug; placeholder-text: "page-slug"; }
+                            HorizontalBox {
+                                spacing: 8px;
+                                LineEdit { text <=> root.profile-avatar-path; placeholder-text: "Avatar image path"; read-only: true; }
+                                Button { text: "Pick Avatar..."; clicked => { root.pick-profile-avatar(); } }
+                            }
+                            LineEdit { text <=> root.profile-bio; placeholder-text: "Short bio"; }
+                            Text {
+                                text: "Your public Telegram channel username, not your page address. Renaming breaks the old link until you republish; never use a phone-number link.";
+                                font-size: 12px;
+                                color: Theme.text-muted;
+                                wrap: word-wrap;
+                            }
+                            LineEdit { text <=> root.profile-telegram; placeholder-text: "Telegram channel username (empty = no button)"; }
+                            Button {
+                                text: "Save Profile";
+                                primary: true;
+                                clicked => {
+                                    root.save-profile(
+                                        root.profile-display-name,
+                                        root.profile-slug,
+                                        root.profile-avatar-path,
+                                        root.profile-bio,
+                                        root.profile-telegram,
+                                    );
+                                }
+                            }
+                        }
+                    }
+
+                    Text { text: "Settings (6 Coarse Toggles & Theme)"; font-size: 20px; font-weight: 700; color: Theme.text-primary; }
+                    Rectangle {
+                        background: Theme.surface;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        VerticalBox {
+                            padding: 14px;
+                            spacing: 10px;
+                            Switch { text: "1. Auto-tray when a game opens (closes window to tray on foreground)"; checked <=> root.toggle-auto-tray; }
+                            Switch { text: "2. Restore window when the game exits (only if auto-hidden)"; checked <=> root.toggle-restore-on-exit; }
+                            Switch { text: "3. Auto-publish after a session ends"; checked <=> root.toggle-auto-publish; }
+                            Switch { text: "4. Cover auto-fetch (Steam CDN / SteamGridDB; OFF = manual only)"; checked <=> root.toggle-cover-auto-fetch; }
+                            Switch { text: "5. Start with Windows (minimized to tray, standard user)"; checked <=> root.toggle-start-with-windows; }
+                            Switch { text: "6. Disable achievements (hides manual achievements everywhere)"; checked <=> root.toggle-disable-achievements; }
+
+                            HorizontalBox {
+                                spacing: 10px;
+                                Text { text: "Gamer Theme:"; color: Theme.text-primary; vertical-alignment: center; }
+                                Button {
+                                    text: "Dark";
+                                    primary: Theme.dark-mode;
+                                    clicked => { Theme.dark-mode = true; }
+                                }
+                                Button {
+                                    text: "Light";
+                                    primary: !Theme.dark-mode;
+                                    clicked => { Theme.dark-mode = false; }
+                                }
+                            }
+
+                            Button {
+                                text: "Save Settings";
+                                primary: true;
+                                clicked => {
+                                    root.save-toggles(
+                                        root.toggle-auto-tray,
+                                        root.toggle-restore-on-exit,
+                                        root.toggle-auto-publish,
+                                        root.toggle-cover-auto-fetch,
+                                        root.toggle-start-with-windows,
+                                        root.toggle-disable-achievements,
+                                        Theme.dark-mode,
+                                    );
+                                }
+                            }
+                        }
+                    }
+
+                    Text { text: "API Secrets (Windows Credential Manager Only)"; font-size: 18px; font-weight: 700; color: Theme.text-primary; }
+                    Rectangle {
+                        background: Theme.surface;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        VerticalBox {
+                            padding: 14px;
+                            spacing: 8px;
+                            Text {
+                                text: "Stored in Windows Credential Manager only — never in SQLite, backups, or JSON exports. Cloudflare token needs Account -> Cloudflare Pages -> Edit.";
+                                font-size: 12px;
+                                color: Theme.text-muted;
+                                wrap: word-wrap;
+                            }
+                            LineEdit { text <=> root.secret-cloudflare-token; placeholder-text: "Cloudflare API Token"; input-type: InputType.password; }
+                            LineEdit { text <=> root.secret-steamgriddb-key; placeholder-text: "SteamGridDB API Key (optional)"; input-type: InputType.password; }
+                            Button {
+                                text: "Save Secrets to Credential Manager";
+                                clicked => { root.save-secrets(root.secret-cloudflare-token, root.secret-steamgriddb-key); }
+                            }
+                        }
+                    }
+
+                    Text { text: "Backup, Restore & Data Migration"; font-size: 18px; font-weight: 700; color: Theme.text-primary; }
+                    Rectangle {
+                        background: Theme.surface;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        VerticalBox {
+                            padding: 14px;
+                            spacing: 10px;
+                            Text {
+                                text: "Progress survives device changes via encrypted backup files, not the published website. A lost passphrase means a lost backup.";
+                                font-size: 12px;
+                                color: Theme.warning;
+                                wrap: word-wrap;
+                            }
+                            HorizontalBox {
+                                spacing: 10px;
+                                Button {
+                                    text: "Create Backup...";
+                                    clicked => {
+                                        root.backup-is-restore = false;
+                                        root.backup-include-media = false;
+                                        root.backup-passphrase = "";
+                                        root.backup-dialog-open = true;
+                                    }
+                                }
+                                Button {
+                                    text: "Restore Backup...";
+                                    clicked => {
+                                        root.backup-is-restore = true;
+                                        root.backup-passphrase = "";
+                                        root.backup-dialog-open = true;
+                                    }
+                                }
+                            }
+
+                            if root.backup-dialog-open : VerticalBox {
+                                padding: 10px;
+                                spacing: 8px;
+                                if !root.backup-is-restore : CheckBox {
+                                    text: "Include covers & avatar (OFF by default; missing media after DB-only restore falls back cleanly)";
+                                    checked <=> root.backup-include-media;
+                                }
+                                LineEdit {
+                                    text <=> root.backup-passphrase;
+                                    placeholder-text: "Enter age backup passphrase";
+                                    input-type: InputType.password;
+                                }
+                                HorizontalBox {
+                                    spacing: 8px;
+                                    Button {
+                                        text: root.backup-is-restore ? "Choose File & Restore" : "Choose Destination & Encrypt";
+                                        primary: true;
+                                        clicked => {
+                                            if (root.backup-is-restore) {
+                                                root.submit-restore-backup(root.backup-passphrase);
+                                            } else {
+                                                root.submit-create-backup(root.backup-include-media, root.backup-passphrase);
+                                            }
+                                            root.backup-dialog-open = false;
+                                            root.backup-passphrase = "";
+                                        }
+                                    }
+                                    Button {
+                                        text: "Cancel";
+                                        clicked => { root.backup-dialog-open = false; root.backup-passphrase = ""; }
+                                    }
+                                }
+                            }
+
+                            HorizontalBox {
+                                spacing: 8px;
+                                Button { text: "Import CSV..."; clicked => { root.trigger-csv-import(); } }
+                                Button { text: "Import JSON/Playnite..."; clicked => { root.trigger-json-import(); } }
+                                Button { text: "Import Steam VDF..."; clicked => { root.trigger-steam-vdf-import(); } }
+                                Button { text: "Import Steam JSON..."; clicked => { root.trigger-steam-json-import(); } }
+                            }
+                            HorizontalBox {
+                                spacing: 8px;
+                                Button { text: "Export Migration JSON (unencrypted)..."; clicked => { root.trigger-json-migration-export(); } }
+                                Button { text: "Import Migration JSON..."; clicked => { root.trigger-json-migration-import(); } }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // SCREEN 4: Publish & Developer Mode
+            if root.active-screen == 4 : VerticalBox {
+                padding: 24px;
+                spacing: 14px;
+                vertical-stretch: 1;
+
+                Text { text: "Publish & Developer Mode"; font-size: 20px; font-weight: 700; color: Theme.text-primary; }
+
+                Rectangle {
+                    background: Theme.surface;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    VerticalBox {
+                        padding: 14px;
+                        spacing: 10px;
+                        Text { text: "Export Directory: " + root.export-dir-path; color: Theme.text-muted; font-size: 12px; wrap: word-wrap; }
+                        Text { text: "Active Slint Renderer: " + root.active-renderer-name; color: Theme.text-muted; font-size: 12px; }
+                        if root.dev-server-running : Text {
+                            text: "Developer Mode Preview (127.0.0.1 loopback only): " + root.dev-server-url;
+                            color: Theme.success;
+                            font-weight: 600;
+                        }
+                        if root.last-publish-url != "" : Text {
+                            text: "Published URL: " + root.last-publish-url;
+                            color: Theme.accent;
+                            font-weight: 600;
+                        }
+                        if root.publish-status-badge != "" : Text {
+                            text: root.publish-status-badge;
+                            color: root.publish-status-is-error ? Theme.danger : Theme.success;
+                            wrap: word-wrap;
+                        }
+
+                        HorizontalBox {
+                            spacing: 10px;
+                            Button {
+                                text: "Rebuild Static Export";
+                                clicked => { root.trigger-export(); }
+                            }
+                            Button {
+                                text: root.dev-server-running ? "Stop Developer Mode" : "Start Developer Mode (127.0.0.1)";
+                                clicked => { root.toggle-dev-server(); }
+                            }
+                            Button {
+                                text: "Publish to Cloudflare Pages";
+                                primary: true;
+                                clicked => { root.trigger-publish(); }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
